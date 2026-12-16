@@ -14,16 +14,24 @@ export const PROVIDER_ORIGINS = [
 ];
 
 /**
+ * Local mock marketplaces from the client's test harness (`*.mock` mapped to 127.0.0.1). Used only by
+ * `pnpm build:harness`; the release build refuses the harness flag, so these never reach the store.
+ */
+export const HARNESS_ORIGINS = ['http://poshmark.mock'];
+
+/**
  * Render the Phase 1 manifest.
- * @param {{ workerOrigin?: string }} [opts] workerOrigin: exact https origin of the licensing Worker.
- *   Unset until the Worker is deployed (TODO(owner): Cloudflare access, Q9); never a wildcard host.
+ * @param {{ workerOrigin?: string, harness?: boolean }} [opts] workerOrigin: exact https origin of the licensing
+ *   Worker. Unset until the Worker is deployed (TODO(owner): Cloudflare access, Q9); never a wildcard host.
+ *   harness: test build against the local mock marketplaces instead of the real sites.
  */
 export function renderManifest(opts = {}) {
-  const hosts = [...POSHMARK_ORIGINS, ...PROVIDER_ORIGINS];
-  if (opts.workerOrigin) hosts.push(opts.workerOrigin);
+  const sites = opts.harness ? HARNESS_ORIGINS : POSHMARK_ORIGINS;
+  const hosts = [...sites, ...PROVIDER_ORIGINS];
+  if (opts.workerOrigin) hosts.push(opts.harness ? opts.workerOrigin.replace(/:\d+$/, '') : opts.workerOrigin);
   return {
     manifest_version: 3,
-    name: NAME,
+    name: opts.harness ? `${NAME} (HARNESS TEST BUILD)` : NAME,
     version: VERSION,
     description:
       'Automated closet sharing, bulk offers, visual sorting, local backups, and BYOK AI optimization for resellers.',
@@ -32,7 +40,7 @@ export function renderManifest(opts = {}) {
     background: { service_worker: 'background.js' },
     content_scripts: [
       {
-        matches: POSHMARK_ORIGINS.map((o) => `${o}/*`),
+        matches: sites.map((o) => `${o}/*`),
         js: [
           'utils/byok-client.js',
           'utils/license-client.js',
@@ -45,7 +53,7 @@ export function renderManifest(opts = {}) {
       },
       {
         // Reports only 429/403 status codes of the marketplace's own requests to the circuit breaker (PACE-09).
-        matches: POSHMARK_ORIGINS.map((o) => `${o}/*`),
+        matches: sites.map((o) => `${o}/*`),
         js: ['content/net-monitor.js'],
         run_at: 'document_start',
         world: 'MAIN',

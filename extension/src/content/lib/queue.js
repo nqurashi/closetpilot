@@ -3,17 +3,17 @@
 // are implemented once here. Engines only describe what to do per item, using the gated `ctx` helpers.
 import { resolveAll } from '../../selectors/registry.js';
 import { humanClick, setNativeInputValue } from './actions.js';
-import { waitForSelector } from './dom.js';
+import { waitForGone, waitForSelector } from './dom.js';
 import { Emitter } from './emitter.js';
 import {
   CapReachedError,
   CircuitOpenError,
   QueueBusyError,
   RiskNotAcknowledgedError,
-  SelectorMissingError,
   StoppedError,
+  isError,
 } from './errors.js';
-import { MICRO_BREAK, SHARE_DELAY, STEP_DELAY, humanDelayMs, microBreakMs, sleep as realSleep } from './pacing.js';
+import { MICRO_BREAK, PACE_SCALE, SHARE_DELAY, STEP_DELAY, humanDelayMs, microBreakMs, sleep as realSleep } from './pacing.js';
 
 /** A run owned by another tab is considered dead after this long without a heartbeat. */
 export const STALE_MS = 3 * 60 * 1000;
@@ -50,6 +50,7 @@ const ACTIVE = ['running', 'paused'];
  * @property {(el: Element) => Promise<void>} click paced, gated human click
  * @property {(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, value: string) => Promise<void>} setValue
  * @property {(count?: number) => Promise<import('../../shared/messages.js').UsageReply & { allowed: boolean }>} consumeShare
+ * @property {(el: Element, timeoutMs?: number) => Promise<boolean>} waitGone true once el is removed or hidden
  * @property {(ms: number) => Promise<void>} wait
  * @property {(text: string, level?: import('./activity.js').ActivityLevel) => void} log
  * @property {(text: string) => void} status
@@ -259,7 +260,7 @@ export class QueueRunner extends Emitter {
           this.emit('status', { phase: 'run', text: `${job.label}: item ${i + 1} of ${job.items.length}` });
           result = await job.process(job.items[i], ctx, i);
         } catch (e) {
-          if (e instanceof StoppedError || e instanceof CapReachedError || e instanceof CircuitOpenError) throw e;
+          if (isError(e, 'StoppedError') || isError(e, 'CapReachedError') || isError(e, 'CircuitOpenError') || isError(e, 'JobAbortError')) throw e;
           if (this.ctrl?.signal.aborted) throw new StoppedError();
           await this.pauseForError(e);
           continue; // retry the same item after Resume
@@ -283,17 +284,17 @@ export class QueueRunner extends Emitter {
       }
       return this.finish('done', '', `${job.label}: finished. ${this.state?.done ?? 0} done, ${this.state?.skipped ?? 0} skipped.`);
     } catch (e) {
-      if (e instanceof CapReachedError) {
+      if (isError(e, 'CapReachedError')) {
         this.emit('alert', { id: 'cap', level: 'warning', title: 'Daily limit reached', text: e.message, plan: /** @type {'free' | 'pro'} */ (e.usage.plan) });
         return this.finish('stopped', 'cap_reached', e.message);
       }
-      if (e instanceof CircuitOpenError || this.haltReason === 'circuit') {
+      if (isError(e, 'CircuitOpenError') || this.haltReason === 'circuit') {
         const msg = 'Rate limit detected: automation halted for a 15 minute cooldown.';
         return this.finish('stopped', 'circuit', msg);
       }
-      if (e instanceof StoppedError) return this.finish('stopped', 'user', 'Stopped by you.');
+      if (isError(e, 'StoppedError')) return this.finish('stopped', 'user', 'Stopped by you.');
       const msg = e instanceof Error ? e.message : String(e);
-      this.emit('alert', { id: 'error', level: 'error', title: 'Automation stopped', text: msg });
+      this.emit('alert', { id: 'error', level: isError(e, 'JobAbortError') ? 'warning' : 'error', title: 'Automation stopped', text: msg });
       return this.finish('error', 'error', msg);
     }
   }
@@ -307,7 +308,7 @@ export class QueueRunner extends Emitter {
       findAll: (def, root) => resolveAll(def, root),
       click: async (el) => {
         await this.gate();
-        await this.sleep(humanDelayMs(STEP_DELAY.minMs, STEP_DELAY.maxMs, this.random), signal);
+        await this.sleep(humanDelayMs(STEP_DELAY.minMs, STEP_DELAY.maxMs, this.random) * PACE_SCALE, signal);
         await this.gate();
         humanClick(el);
       },
@@ -321,6 +322,7 @@ export class QueueRunner extends Emitter {
         if (!usage.allowed) throw new CapReachedError(usage);
         return usage;
       },
+      waitGone: (el, timeoutMs) => waitForGone(el, { timeoutMs, signal }),
       wait: (ms) => this.sleep(ms, signal),
       log: (text, level) => this.deps.log(text, level),
       status: (text) => this.emit('status', { phase: 'run', text }),
@@ -343,7 +345,7 @@ export class QueueRunner extends Emitter {
 
   /** @param {unknown} e */
   async pauseForError(e) {
-    if (e instanceof SelectorMissingError) {
+    if (isError(e, 'SelectorMissingError')) {
       this.deps.log(`Missing page element: ${e.selectorName}. Paused.`, 'error');
       this.emit('alert', {
         id: 'selector',
@@ -366,7 +368,7 @@ export class QueueRunner extends Emitter {
   async pacedWait(delay) {
     const ms = humanDelayMs(delay.minMs, delay.maxMs, this.random);
     this.emit('status', { phase: 'wait', text: `Next action in ${(ms / 1000).toFixed(1)}s`, remainingMs: ms });
-    await this.sleep(ms, this.ctrl?.signal);
+    await this.sleep(ms * PACE_SCALE, this.ctrl?.signal);
   }
 
   /** @param {{ every: number, minMs: number, maxMs: number }} mb */
@@ -377,7 +379,7 @@ export class QueueRunner extends Emitter {
     while (remaining > 0) {
       this.emit('status', { phase: 'break', text: `${label}: resuming in ${Math.ceil(remaining / 1000)}s`, remainingMs: remaining });
       const step = Math.min(1000, remaining);
-      await this.sleep(step, this.ctrl?.signal);
+      await this.sleep(step * PACE_SCALE, this.ctrl?.signal);
       remaining -= step;
     }
   }

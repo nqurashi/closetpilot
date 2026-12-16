@@ -26,6 +26,7 @@ const HOSTS = {
  */
 const ROUTES = {
   poshmark: [
+    [/^\/closet\/qa_closet\/?$/, 'closet-app.html'],
     [/^\/closet\/[^/]+/, 'closet.html'],
     [/^\/listing\//, 'listing.html'],
   ],
@@ -69,7 +70,13 @@ export const test = base.extend({
     if (!existsSync(path.join(EXT_OUT, 'manifest.json'))) throw new Error('Build missing: run pnpm build');
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
-      args: [`--disable-extensions-except=${EXT_OUT}`, `--load-extension=${EXT_OUT}`],
+      args: [
+        `--disable-extensions-except=${EXT_OUT}`,
+        `--load-extension=${EXT_OUT}`,
+        // Safety net: tabs the extension opens itself (chrome.tabs.create) are not intercepted by context.route
+        // until Playwright attaches, so DNS fails for every host. Nothing can reach a live site from e2e.
+        '--host-resolver-rules=MAP * ~NOTFOUND',
+      ],
     });
     await context.route('**/*', async (route) => {
       const url = new URL(route.request().url());
@@ -89,6 +96,10 @@ export const test = base.extend({
       const status = /^\/__status\/(\d{3})$/.exec(url.pathname);
       if (status && url.hostname in HOSTS) {
         await route.fulfill({ status: Number(status[1]), contentType: 'application/json', body: '{}' });
+        return;
+      }
+      if (url.hostname in HOSTS && url.pathname.startsWith('/img/')) {
+        await route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>' });
         return;
       }
       const file = fixtureFor(url);

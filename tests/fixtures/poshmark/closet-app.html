@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fixture: Poshmark closet app (synthetic)</title>
+    <style>
+      body { font-family: sans-serif; margin: 0; padding: 16px 360px 16px 16px; }
+      #grid { display: grid; grid-template-columns: repeat(3, 180px); gap: 12px; }
+      .tile { border: 1px solid #ccc; padding: 8px; height: 420px; }
+      .tile img { width: 100%; height: 120px; background: #eee; display: block; }
+      #sentinel { height: 40px; }
+      .fx-modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); display: flex; align-items: center; justify-content: center; }
+      .fx-modal > div { background: #fff; padding: 16px; min-width: 260px; }
+      .menu { position: absolute; background: #fff; border: 1px solid #999; padding: 4px; }
+    </style>
+  </head>
+  <body>
+    <!--
+      SYNTHETIC interactive closet for e2e (written for this repo, not copied from any site or harness).
+      Behaviour like Poshmark: lazy-loaded tiles, share modal (followers, party while one is live), a shared
+      listing moves to the top, Offer to Likers from the tile menu, CAPTCHA, "slow down" notice.
+      Query options: n (listings, default 6), party=1, captchaAfter=N, breakShare=1, slowdown=1.
+      Everything the page "did" is recorded on window.__fx for assertions.
+    -->
+    <h1>Closet of qa_closet</h1>
+    <section id="grid"></section>
+    <div id="sentinel">Scroll for more</div>
+    <script>
+      (function () {
+        const q = new URLSearchParams(location.search);
+        const n = Number(q.get('n') || 6);
+        const fx = (window.__fx = {
+          shares: [],
+          offers: [],
+          order: [],
+          party: q.get('party') === '1',
+          captchaAfter: Number(q.get('captchaAfter') || 0),
+          breakShare: q.get('breakShare') === '1',
+          slowdown: q.get('slowdown') === '1',
+          captchaShown: 0,
+        });
+        // Listing 1 is the QA "Item A" ($50, 1 liker), listing 2 is "Item B" ($12, 1 liker), listing 3 has no likers.
+        const items = [];
+        for (let i = 1; i <= n; i++) {
+          const price = i === 1 ? 50 : i === 2 ? 12 : 20 + i * 3;
+          items.push({
+            id: 'fx' + String(i).padStart(3, '0') + 'a1b2c3',
+            title: i === 1 ? 'Item A Denim Jacket' : i === 2 ? 'Item B Silk Scarf' : 'Fixture Listing ' + i + ', "quoted" =SUM(1)',
+            brand: i % 2 ? 'Levi’s' : 'Zara',
+            size: i % 3 ? 'M' : 'L',
+            price,
+            original: price * 2,
+            likers: i === 3 ? 0 : 1,
+          });
+        }
+        fx.order = items.map((x) => x.id);
+        const byId = new Map(items.map((x) => [x.id, x]));
+        const grid = document.getElementById('grid');
+        let loaded = 0;
+        const CHUNK = 6;
+
+        function slug(x) {
+          return x.title.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + x.id;
+        }
+        function tile(x) {
+          const d = document.createElement('div');
+          d.className = 'tile';
+          d.setAttribute('data-et-name', 'listing');
+          d.setAttribute('data-post-id', x.id);
+          const a = document.createElement('a');
+          a.className = 'tile__covershot';
+          a.href = '/listing/' + slug(x);
+          const img = document.createElement('img');
+          img.alt = x.title;
+          img.src = '/img/' + x.id + '.png';
+          a.append(img);
+          const t = document.createElement('a');
+          t.className = 'tile__title';
+          t.href = a.href;
+          t.textContent = x.title;
+          const p = document.createElement('span');
+          p.className = 'p--t--1';
+          p.textContent = '$' + x.price;
+          const o = document.createElement('span');
+          o.className = 'p--l--1 td--lt';
+          o.textContent = '$' + x.original;
+          const s = document.createElement('span');
+          s.className = 'tile__details__pipe__size';
+          s.textContent = 'Size: ' + x.size;
+          const b = document.createElement('span');
+          b.className = 'tile__details__pipe__brand';
+          b.textContent = x.brand;
+          const share = document.createElement('button');
+          share.type = 'button';
+          share.setAttribute('data-et-name', fx.breakShare ? 'share-v2' : 'share');
+          share.textContent = 'Share';
+          share.addEventListener('click', () => openShare(x.id));
+          const menu = document.createElement('button');
+          menu.type = 'button';
+          menu.setAttribute('data-et-name', 'menu');
+          menu.textContent = '...';
+          menu.addEventListener('click', (e) => openMenu(x.id, e.currentTarget));
+          d.append(a, t, p, o, s, b, share, menu);
+          return d;
+        }
+        function loadMore() {
+          const next = fx.order.slice(loaded, loaded + CHUNK);
+          for (const id of next) grid.append(tile(byId.get(id)));
+          loaded += next.length;
+          document.getElementById('sentinel').textContent = loaded < fx.order.length ? 'Scroll for more' : 'All loaded';
+        }
+        loadMore();
+        // Infinite scroll like the real site: more tiles load when the end-of-grid marker scrolls into view.
+        let pending = false;
+        const io = new IntersectionObserver((entries) => {
+          if (pending || loaded >= fx.order.length || !entries.some((e) => e.isIntersecting)) return;
+          pending = true;
+          setTimeout(() => {
+            loadMore();
+            pending = false;
+            // Still in view after loading (short page): the observer only fires on changes, so re-arm it.
+            io.unobserve(sentinel);
+            io.observe(sentinel);
+          }, 120);
+        });
+        const sentinel = document.getElementById('sentinel');
+        io.observe(sentinel);
+
+        function modal(build) {
+          const wrap = document.createElement('div');
+          wrap.className = 'fx-modal';
+          const box = document.createElement('div');
+          wrap.append(box);
+          build(box, () => wrap.remove());
+          document.body.append(wrap);
+          return wrap;
+        }
+        function showCaptcha() {
+          fx.captchaShown++;
+          const w = modal((box, close) => {
+            box.id = 'captcha-modal';
+            const solve = document.createElement('button');
+            solve.type = 'button';
+            solve.id = 'fx-solve';
+            solve.textContent = 'I am human';
+            solve.addEventListener('click', close);
+            box.append('Please verify you are human', solve);
+          });
+          w.id = 'fx-captcha-wrap';
+        }
+        function btn(label, attr, value, fn) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.setAttribute(attr, value);
+          b.textContent = label;
+          b.addEventListener('click', fn);
+          return b;
+        }
+        function openShare(id) {
+          if (document.getElementById('captcha-modal')) return;
+          if (fx.slowdown) {
+            modal((box) => {
+              box.setAttribute('data-testid', 'rate-limit-modal');
+              box.textContent = 'Slow down! You are sharing too fast.';
+            });
+            return;
+          }
+          modal((box, close) => {
+            box.setAttribute('data-testid', 'share-modal');
+            const done = (target) => {
+              close();
+              fx.shares.push({ id, target });
+              fx.order = [id].concat(fx.order.filter((x) => x !== id));
+              const el = grid.querySelector('[data-post-id="' + id + '"]');
+              if (el) grid.prepend(el);
+              if (fx.captchaAfter && fx.shares.length === fx.captchaAfter) showCaptcha();
+            };
+            box.append(btn('To my followers', 'data-et-name', 'share_my_followers', () => done('followers')));
+            if (fx.party) box.append(btn('To the live party', 'data-et-name', 'share_to_party', () => done('party')));
+          });
+        }
+        function openMenu(id, anchor) {
+          document.querySelectorAll('.menu').forEach((m) => m.remove());
+          const x = byId.get(id);
+          const menu = document.createElement('div');
+          menu.className = 'menu';
+          const otl = btn('Offer to Likers', 'data-et-name', 'offer_to_likers', () => {
+            menu.remove();
+            openOffer(id);
+          });
+          otl.disabled = !x.likers;
+          menu.append(otl);
+          anchor.after(menu);
+        }
+        function openOffer(id) {
+          const x = byId.get(id);
+          modal((box, close) => {
+            box.setAttribute('data-testid', 'offer-modal');
+            const input = document.createElement('input');
+            input.name = 'offerPrice';
+            input.value = String(Math.floor(x.price * 0.9));
+            const ship = document.createElement('input');
+            ship.type = 'checkbox';
+            ship.name = 'freeShipping';
+            const err = document.createElement('div');
+            err.className = 'error';
+            const send = btn('Send offer', 'data-testid', 'send-offer-btn', () => {
+              const v = Number(input.value);
+              if (!(v > 0) || v >= x.price) {
+                err.textContent = 'Offer must be below the price';
+                return;
+              }
+              fx.offers.push({ id, price: v, freeShipping: ship.checked });
+              close();
+            });
+            box.append(input, ship, err, send);
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

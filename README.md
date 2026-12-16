@@ -16,6 +16,8 @@ Chrome MV3 extension for resellers: closet sharing, bulk offers with a net-profi
 | `pnpm build` | Bundles to `dist/closetpilot-extension/` and writes `dist/closetpilot-v<version>.zip` |
 | `pnpm e2e` | Playwright: loads the unpacked build in Chromium against local fixture pages (no live sites) |
 | `pnpm audit:cws` | Chrome Web Store and project checks on the build and repo |
+| `pnpm build:harness` | Test build for the client's local mock marketplaces (`dist/harness-extension`, never shipped) |
+| `pnpm harness:e2e` | Our build against the mock harness: `CP_HARNESS_DIR=/path/to/mock-harness pnpm harness:e2e` |
 | `pnpm --filter worker test` | Worker tests only |
 | `pnpm --filter worker dev` | Run the licensing Worker locally (`seed:local` loads QA keys) |
 | `pnpm --filter worker deploy` | Deploy the Worker (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) |
@@ -30,6 +32,12 @@ Set `CP_WORKER_ORIGIN=https://<exact worker host>` for `build` and `audit:cws` o
 3. Load unpacked, select `dist/closetpilot-extension`.
 4. Open a Poshmark closet page: the ClosetPilot sidebar appears on the right. The toolbar icon toggles it.
 
+## Try it on the mock marketplaces (no real account)
+1. In the client's mock harness folder: `node server.js` (Poshmark mock on `http://poshmark.mock:8080`).
+2. Here: `pnpm build:harness` (add `CP_HARNESS_PACE=0.1` for 10x faster waits during a quick look; keep 1 to check real pacing).
+3. Start Chrome with the harness launcher and this build: `./scripts/launch-chrome.sh /absolute/path/to/dist/harness-extension` (it maps `*.mock` to 127.0.0.1).
+4. Open `http://poshmark.mock:8080/closet/mockcloset`, accept the safety notice, use the Automate tab. The MOCK panel (bottom left) injects CAPTCHAs, rate limits and broken selectors.
+
 ## Layout
 ```
 extension/
@@ -38,7 +46,8 @@ extension/
     background/        service worker entry (dist: background.js)
     content/           content entries: marketplace-helpers, poshmark-engine, sidebar (+ sidebar.css), net-monitor (MAIN world)
       lib/             runtime, queue runner, pacing, waits, CAPTCHA watcher, CSV, action helpers
-      sidebar/         Shadow DOM sidebar UI
+      poshmark/        closet reading (lazy load, scrape) and queue jobs (share, party, Offer to Likers)
+      sidebar/         Shadow DOM sidebar UI, Poshmark tools, Visual Closet Sorter, sharing settings
     utils/             content entries: byok-client, license-client
     shared/            messages.js, storage-keys.js, messaging.js, logger.js
     selectors/         marketplace selectors (the only place selectors live)

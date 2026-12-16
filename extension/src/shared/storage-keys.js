@@ -29,8 +29,10 @@ export const KEYS = Object.freeze({
   OTL_SETTINGS: 'cp_otl_settings',
   /** M3: saved closet sort order (listing ids, top first). */
   SORT_ORDER: 'cp_sort_order',
-  /** M3: scheduled sharing settings. */
+  /** M3: scheduled sharing `{ enabled, times: ['HH:MM'], closetUrl, reverse, pendingAt }` (Pro). */
   SCHEDULE: 'cp_schedule',
+  /** M3: closet sharing options `{ reverse }` (Reverse Order defaults on). */
+  SHARE_SETTINGS: 'cp_share_settings',
   /** M4: BYOK `{ provider, keys: { gemini, openai, anthropic }, verified }`. Never logged, never rendered. */
   BYOK: 'cp_byok',
   /** M4: 2Captcha key. Never logged, never rendered. */
@@ -41,6 +43,10 @@ export const FREE_DAILY_LIMIT = 50;
 export const PRO_DEFAULT_CAP = 4500;
 export const PRO_MAX_CAP = 6000;
 export const ACTIVITY_MAX = 200;
+/** Scheduled sharing: at most this many daily start times. */
+export const SCHEDULE_MAX_TIMES = 4;
+/** A scheduled run not picked up by a closet tab within this window is dropped. */
+export const SCHEDULE_PENDING_MS = 10 * 60 * 1000;
 
 /** Defaults returned when a key is unset. */
 export const DEFAULTS = Object.freeze({
@@ -58,6 +64,7 @@ export const DEFAULTS = Object.freeze({
   [KEYS.OTL_SETTINGS]: null,
   [KEYS.SORT_ORDER]: [],
   [KEYS.SCHEDULE]: null,
+  [KEYS.SHARE_SETTINGS]: { reverse: true },
   [KEYS.BYOK]: null,
   [KEYS.CAPTCHA_KEY]: '',
 });

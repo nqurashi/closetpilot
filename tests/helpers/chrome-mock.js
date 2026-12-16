@@ -60,6 +60,7 @@ export function createChromeMock() {
       }),
       clear: vi.fn(async (name) => alarms.delete(name)),
       get: vi.fn(async (name) => alarms.get(name)),
+      getAll: vi.fn(async () => [...alarms.entries()].map(([name, info]) => ({ name, scheduledTime: info?.when ?? 0 }))),
       onAlarm: { addListener: (/** @type {any} */ fn) => alarmListeners.add(fn) },
     },
     action: {
@@ -70,7 +71,7 @@ export function createChromeMock() {
       onClicked: { addListener: vi.fn() },
     },
     runtime: {
-      getManifest: () => ({ version: '1.0.0' }),
+      getManifest: () => ({ version: '1.0.0', content_scripts: [{ matches: ['https://poshmark.com/*', 'https://poshmark.ca/*', 'https://poshmark.com.au/*'] }] }),
       sendMessage: vi.fn(),
       onMessage: {
         addListener: (/** @type {any} */ fn) => messageListeners.add(fn),
@@ -79,7 +80,11 @@ export function createChromeMock() {
       onInstalled: { addListener: vi.fn() },
       onStartup: { addListener: vi.fn() },
     },
-    tabs: { sendMessage: vi.fn(async () => {}) },
+    tabs: {
+      sendMessage: vi.fn(async () => {}),
+      query: vi.fn(async () => /** @type {any[]} */ ([])),
+      create: vi.fn(async (/** @type {any} */ info) => ({ id: 99, ...info })),
+    },
   };
 
   return {

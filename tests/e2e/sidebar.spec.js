@@ -144,7 +144,7 @@ test('ENG-02: diagnostics checks page elements on the closet page', async ({ con
   await openCloset(page);
   await sidebar(page).getByRole('tab', { name: 'BYOK & Key' }).click();
   await sidebar(page).getByRole('button', { name: 'Check page elements' }).click();
-  await expect(sidebar(page).getByRole('status').filter({ hasText: 'Page type "closet"' })).toContainText('5 of 5 elements found');
+  await expect(sidebar(page).getByRole('status').filter({ hasText: 'Page type "closet"' })).toContainText('8 of 8 elements found');
   await expect(sidebar(page).getByRole('list', { name: 'Selector check results' })).toContainText('poshmark.closet.tile');
 });
 

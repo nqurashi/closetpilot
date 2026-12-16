@@ -47,3 +47,24 @@ export class RiskNotAcknowledgedError extends Error {
     this.name = 'RiskNotAcknowledgedError';
   }
 }
+
+/** The job cannot continue at all (e.g. no live Posh Party): end the run with an alert, no retry. */
+export class JobAbortError extends Error {
+  /** @param {string} message shown to the user */
+  constructor(message) {
+    super(message);
+    this.name = 'JobAbortError';
+  }
+}
+
+/**
+ * Type check that works across content bundles. Each content entry (helpers, engine, sidebar) is bundled with its
+ * own copy of this module, so an error thrown in the engine is not `instanceof` the queue's class. Every class above
+ * sets a unique `name`, which is compared instead.
+ * @param {unknown} e
+ * @param {'StoppedError' | 'SelectorMissingError' | 'CapReachedError' | 'CircuitOpenError' | 'QueueBusyError' | 'RiskNotAcknowledgedError' | 'JobAbortError'} name
+ * @returns {e is Error & { [k: string]: any }}
+ */
+export function isError(e, name) {
+  return e instanceof Error && e.name === name;
+}

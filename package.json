@@ -14,7 +14,9 @@
     "test": "vitest run && pnpm --filter worker test",
     "build": "node scripts/build.mjs",
     "e2e": "playwright test",
-    "audit:cws": "node scripts/audit-cws.mjs"
+    "audit:cws": "node scripts/audit-cws.mjs",
+    "build:harness": "node scripts/build-harness.mjs",
+    "harness:e2e": "playwright test -c playwright.harness.config.js"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

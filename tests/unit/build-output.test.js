@@ -65,3 +65,28 @@ describe('build output (ARCH-04, ENG-04)', () => {
     expect(checkManifest(manifest, { workerOrigin: 'https://license.example.com' })).toEqual([]);
   });
 });
+
+describe('test builds never reach the store (M3)', () => {
+  it('a release build (zip) refuses fast pacing or the harness manifest', async () => {
+    const out = path.join(dir, 'bad');
+    await expect(buildExtension({ outDir: out, zipPath: path.join(dir, 'bad.zip'), paceScale: 0.01 })).rejects.toThrow('real pacing');
+    await expect(buildExtension({ outDir: out, zipPath: path.join(dir, 'bad.zip'), harness: true })).rejects.toThrow('production manifest');
+    await expect(buildExtension({ outDir: out, paceScale: 2 })).rejects.toThrow('paceScale');
+  });
+
+  it('the release bundle keeps real pacing', () => {
+    const helpers = readFileSync(path.join(dir, 'ext/content/marketplace-helpers.js'), 'utf8');
+    expect(helpers).toMatch(/typeof 1 === "number" && 1 > 0 \? 1 : 1|PACE_SCALE = 1/);
+  });
+
+  it('the harness build matches only the local mock hosts and is clearly labelled', async () => {
+    const out = path.join(dir, 'harness');
+    await buildExtension({ outDir: out, workerOrigin: 'http://localhost:8788', harness: true });
+    const m = JSON.parse(readFileSync(path.join(out, 'manifest.json'), 'utf8'));
+    expect(m.name).toContain('HARNESS TEST BUILD');
+    expect(m.content_scripts[0].matches).toEqual(['http://poshmark.mock/*']);
+    expect(m.host_permissions).toContain('http://localhost/*');
+    expect(m.host_permissions.some((/** @type {string} */ h) => h.includes('poshmark.com'))).toBe(false);
+    expect(checkManifest(m).length).toBeGreaterThan(0); // the store audit rejects it
+  });
+});

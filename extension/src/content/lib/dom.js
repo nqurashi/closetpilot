@@ -48,3 +48,31 @@ export function isVisible(el) {
   }
   return true;
 }
+
+/**
+ * Resolve true once `el` is removed or hidden, false after `timeoutMs`. MutationObserver, no polling.
+ * @param {Element} el
+ * @param {{ timeoutMs?: number, signal?: AbortSignal }} [opts]
+ * @returns {Promise<boolean>}
+ */
+export function waitForGone(el, opts = {}) {
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, signal } = opts;
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new StoppedError());
+    if (!isVisible(el)) return resolve(true);
+    /** @param {() => void} fn */
+    const finish = (fn) => {
+      observer.disconnect();
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+      fn();
+    };
+    const observer = new MutationObserver(() => {
+      if (!isVisible(el)) finish(() => resolve(true));
+    });
+    const timer = setTimeout(() => finish(() => resolve(false)), timeoutMs);
+    const onAbort = () => finish(() => reject(new StoppedError()));
+    signal?.addEventListener('abort', onAbort, { once: true });
+    observer.observe(el.ownerDocument.documentElement, { childList: true, subtree: true, attributes: true });
+  });
+}
