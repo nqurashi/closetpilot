@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { renderManifest } from '../../extension/manifest.config.js';
+import { VERSION, renderManifest } from '../../extension/manifest.config.js';
 
 const m = renderManifest();
 
@@ -8,7 +8,7 @@ describe('Phase 1 manifest (MAN-01..05)', () => {
   it('MAN-01: MV3, spec name, version and description', () => {
     expect(m.manifest_version).toBe(3);
     expect(m.name).toBe('ClosetPilot - Reseller Automation & AI Suite');
-    expect(m.version).toBe('1.0.0');
+    expect(m.version).toBe(VERSION);
     expect(m.description).toBe('Automated closet sharing, bulk offers, visual sorting, local backups, and BYOK AI optimization for resellers.');
   });
 

@@ -1,7 +1,7 @@
 {
   "name": "closetpilot",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "ClosetPilot: Chrome MV3 reseller automation extension and licensing Worker",
   "type": "module",
   "packageManager": "pnpm@12.5.1",

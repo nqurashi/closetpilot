@@ -1,4 +1,4 @@
-# Chrome Web Store listing (v1.0.0)
+# Chrome Web Store listing (v1.x, Phase 1)
 
 Text for the Chrome Web Store dashboard. Owner items are marked `TODO(owner)`.
 

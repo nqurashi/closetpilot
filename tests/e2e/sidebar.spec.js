@@ -1,5 +1,6 @@
 // M1 e2e: sidebar injection, isolation, SPA persistence, toggle, a11y, rate-limit banner, SW wake.
 import AxeBuilder from '@axe-core/playwright';
+import { VERSION } from '../../extension/manifest.config.js';
 import { expect, test } from './fixtures.js';
 
 const CLOSET = 'https://poshmark.com/closet/fixture_user';
@@ -157,7 +158,7 @@ test('ENG-02: Copy report puts a plain-text report on the clipboard with element
   await expect(sidebar(page).getByRole('status').filter({ hasText: 'Page type "closet"' })).toContainText('Report copied');
   const report = await sidebar(page).getByRole('textbox', { name: 'Diagnostics report' }).inputValue();
   expect(report).toContain('ClosetPilot diagnostics report');
-  expect(report).toContain('Version: 1.0.0');
+  expect(report).toContain(`Version: ${VERSION}`);
   expect(report).toContain('Elements found: 8 of 8');
   expect(report).toContain('- poshmark.closet.tile: found (primary), unverified');
   expect(report).toMatch(/data-et-name: .*listing/);
