@@ -18,8 +18,8 @@ beforeAll(async () => {
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('build output (ARCH-04, ENG-04)', () => {
-  it('matches the spec file layout exactly', () => {
-    expect(result.files).toEqual([...REQUIRED_FILES].sort());
+  it('matches the spec file layout exactly, plus the MAIN-world rate-limit monitor', () => {
+    expect(result.files).toEqual([...REQUIRED_FILES, 'content/net-monitor.js'].sort());
   });
 
   it('writes a manifest that passes the store audit', () => {
