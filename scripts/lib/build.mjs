@@ -34,10 +34,16 @@ export function listFiles(dir, base = dir) {
 }
 
 /**
- * @param {{ outDir: string, zipPath?: string, workerOrigin?: string }} opts
+ * @param {{
+ *   outDir: string, zipPath?: string, workerOrigin?: string,
+ *   paceScale?: number, harness?: boolean,
+ * }} opts paceScale and harness are for test builds only: a build that writes the store zip must use neither.
  */
-export async function buildExtension({ outDir, zipPath, workerOrigin }) {
-  if (workerOrigin && !/^https:\/\/[a-z0-9.-]+$/.test(workerOrigin)) {
+export async function buildExtension({ outDir, zipPath, workerOrigin, paceScale = 1, harness = false }) {
+  if (zipPath && (paceScale !== 1 || harness)) throw new Error('A release build (zip) must use real pacing and the production manifest');
+  if (!(paceScale > 0 && paceScale <= 1)) throw new Error(`paceScale must be in (0, 1], got ${paceScale}`);
+  const originOk = harness ? /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$|^https:\/\/[a-z0-9.-]+$/ : /^https:\/\/[a-z0-9.-]+$/;
+  if (workerOrigin && !originOk.test(workerOrigin)) {
     throw new Error(`CP_WORKER_ORIGIN must be an exact https origin, got "${workerOrigin}"`);
   }
   rmSync(outDir, { recursive: true, force: true });
@@ -57,13 +63,13 @@ export async function buildExtension({ outDir, zipPath, workerOrigin }) {
         minify: false,
         sourcemap: false,
         logLevel: 'silent',
-        define: { __CP_WORKER_ORIGIN__: JSON.stringify(workerOrigin ?? '') },
+        define: { __CP_WORKER_ORIGIN__: JSON.stringify(workerOrigin ?? ''), __CP_PACE_SCALE__: String(paceScale) },
       }),
     ),
   );
 
   for (const f of STATIC_FILES) cpSync(path.join(SRC, f), path.join(outDir, f));
-  writeFileSync(path.join(outDir, 'manifest.json'), `${JSON.stringify(renderManifest({ workerOrigin }), null, 2)}\n`);
+  writeFileSync(path.join(outDir, 'manifest.json'), `${JSON.stringify(renderManifest({ workerOrigin, harness }), null, 2)}\n`);
 
   const files = listFiles(outDir).sort();
   if (zipPath) {

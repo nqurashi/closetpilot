@@ -1,6 +1,12 @@
 // Human pacing math (PACE-02, PACE-03). Pure functions; the queue runner applies them.
 import { StoppedError } from './errors.js';
 
+/**
+ * Time scale for every pacing wait. 1 in release builds: scripts/lib/build.mjs refuses another value when it
+ * writes the store zip. The e2e build uses a small value so the suite runs in seconds with the same code path.
+ */
+export const PACE_SCALE = typeof __CP_PACE_SCALE__ === 'number' && __CP_PACE_SCALE__ > 0 ? __CP_PACE_SCALE__ : 1;
+
 export const SHARE_DELAY = Object.freeze({ minMs: 2500, maxMs: 6500 });
 export const MICRO_BREAK = Object.freeze({ every: 100, minMs: 45_000, maxMs: 90_000 });
 /** Short human pause before a click inside one item (open modal, then pick target). */
