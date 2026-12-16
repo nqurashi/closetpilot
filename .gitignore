@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+.wrangler/
+.dev.vars
+.env
+.env.*
+*.log
+.DS_Store
+.claude/settings.local.json
+
+# Local planning and client material: never committed or pushed
+all_mds/
+Documents/
+CLAUDE.md
