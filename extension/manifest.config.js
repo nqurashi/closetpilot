@@ -43,6 +43,13 @@ export function renderManifest(opts = {}) {
         css: ['content/sidebar.css'],
         run_at: 'document_idle',
       },
+      {
+        // Reports only 429/403 status codes of the marketplace's own requests to the circuit breaker (PACE-09).
+        matches: POSHMARK_ORIGINS.map((o) => `${o}/*`),
+        js: ['content/net-monitor.js'],
+        run_at: 'document_start',
+        world: 'MAIN',
+      },
     ],
     action: {
       default_title: 'Toggle ClosetPilot Sidebar',

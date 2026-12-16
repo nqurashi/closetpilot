@@ -1,0 +1,172 @@
+// The per-tab ClosetPilot runtime, created by content/marketplace-helpers.js and shared through
+// globalThis.ClosetPilot with the engine and sidebar bundles (same isolated world).
+import { MSG, sendToBackground } from '../../shared/messaging.js';
+import * as store from '../../shared/storage.js';
+import { KEYS } from '../../shared/storage-keys.js';
+import { health } from '../../selectors/registry.js';
+import { CAPTCHA } from '../../selectors/common.js';
+import { ActivityLog } from './activity.js';
+import { watchCaptcha } from './captcha.js';
+import { playChime } from './chime.js';
+import { Emitter } from './emitter.js';
+import { listenNetStatus } from './net-shared.js';
+import { QueueRunner } from './queue.js';
+
+/**
+ * @typedef {import('./queue.js').QueueAlert} Alert
+ * @typedef {{
+ *   alerts: Alert[],
+ *   activity: import('./activity.js').ActivityEntry,
+ *   usage: import('../../shared/messages.js').UsageReply,
+ *   circuit: { until: number, status: number, host: string } | null,
+ *   captcha: boolean,
+ * }} RuntimeEvents
+ */
+
+/** Per-tab id that survives reloads in the same tab (so a reload is recognised as this tab's own run). */
+function tabInstanceId() {
+  const k = 'cp-tab-instance';
+  try {
+    let id = sessionStorage.getItem(k);
+    if (!id) {
+      id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      sessionStorage.setItem(k, id);
+    }
+    return id;
+  } catch {
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  }
+}
+
+/**
+ * @param {{
+ *   marketplace: string,
+ *   selectors: import('../../selectors/registry.js').SelectorDef[],
+ *   pageType: (loc: Location) => string,
+ * }} config
+ */
+export function createRuntime(config) {
+  /** @type {Emitter<RuntimeEvents>} */
+  const bus = new Emitter();
+  /** @type {Map<string, Alert>} */
+  const alerts = new Map();
+  const emitAlerts = () => bus.emit('alerts', [...alerts.values()]);
+  /** @param {Alert} a */
+  const setAlert = (a) => {
+    alerts.set(a.id, a);
+    emitAlerts();
+  };
+  /** @param {string} id */
+  const clearAlert = (id) => {
+    if (alerts.delete(id)) emitAlerts();
+  };
+
+  const activity = new ActivityLog(store, (entry) => bus.emit('activity', entry));
+  const log = activity.add.bind(activity);
+
+  const queue = new QueueRunner({
+    owner: tabInstanceId(),
+    load: () => store.get(KEYS.QUEUE),
+    persist: (s) => store.set(KEYS.QUEUE, s),
+    consumeShare: async (count) => {
+      const r = await sendToBackground(MSG.USAGE_CONSUME, { count });
+      if (!r?.ok) throw new Error(r?.error ?? 'Could not update the daily counter');
+      return r.data;
+    },
+    getCircuit: () => store.get(KEYS.CIRCUIT),
+    riskAcknowledged: async () => Boolean(await store.get(KEYS.RISK_ACK)),
+    log,
+  });
+  queue.on('alert', setAlert);
+  queue.on('clearAlert', clearAlert);
+  queue.on('usage', (u) => bus.emit('usage', u));
+
+  // CAPTCHA (P1-PM-04): during a run, pause before the next action, chime, badge and alert; resume by itself
+  // once the challenge is gone. While idle a CAPTCHA is just part of normal browsing, so nothing is shown.
+  let captchaActive = false;
+  let captchaAlerted = false;
+  const applyCaptcha = () => {
+    if (captchaActive && queue.running && !captchaAlerted) {
+      captchaAlerted = true;
+      queue.pause('captcha', 'CAPTCHA Detected - Solve to Resume');
+      setAlert({ id: 'captcha', level: 'warning', title: 'CAPTCHA Detected - Solve to Resume', text: 'Automation is paused. Solve the CAPTCHA on the page and it will continue by itself.' });
+      void sendToBackground(MSG.CAPTCHA_ALERT, { active: true }).catch(() => {});
+      log('CAPTCHA detected: paused', 'warn');
+      playChime();
+    } else if (!captchaActive && captchaAlerted) {
+      captchaAlerted = false;
+      clearAlert('captcha');
+      void sendToBackground(MSG.CAPTCHA_ALERT, { active: false }).catch(() => {});
+      if (queue.pauseReason === 'captcha') queue.resume('captcha');
+    }
+  };
+  const stopCaptcha = watchCaptcha(CAPTCHA, (active) => {
+    captchaActive = active;
+    bus.emit('captcha', active);
+    applyCaptcha();
+  });
+  queue.on('state', (st) => {
+    if (st.status === 'running') applyCaptcha();
+    else if (st.status !== 'paused' && captchaAlerted) {
+      captchaAlerted = false;
+      clearAlert('captcha');
+      void sendToBackground(MSG.CAPTCHA_ALERT, { active: false }).catch(() => {});
+    }
+  });
+
+  // Rate limits: 429 always trips the breaker; 403 only while automation runs (403 is common on normal pages).
+  const stopNet = listenNetStatus((status, host) => {
+    if (status === 403 && !queue.running) return;
+    sendToBackground(MSG.CIRCUIT_TRIP, { status, host })
+      .then((r) => {
+        if (r?.ok) {
+          queue.tripCircuit(r.data);
+          log(`HTTP ${status} from ${host}: halted for a 15 minute cooldown`, 'error');
+        }
+      })
+      .catch(() => {});
+  });
+
+  const stopStorage = store.onChange([KEYS.CIRCUIT, KEYS.USAGE, KEYS.LICENSE, KEYS.DAILY_CAP], (c) => {
+    if (KEYS.CIRCUIT in c) {
+      bus.emit('circuit', c[KEYS.CIRCUIT]);
+      if (c[KEYS.CIRCUIT]) queue.tripCircuit(c[KEYS.CIRCUIT]);
+    }
+    if (KEYS.USAGE in c || KEYS.LICENSE in c || KEYS.DAILY_CAP in c) void refreshUsage();
+  });
+
+  async function refreshUsage() {
+    const r = await sendToBackground(MSG.USAGE_GET).catch(() => null);
+    if (r?.ok) bus.emit('usage', r.data);
+    return r?.ok ? r.data : null;
+  }
+
+  const runtime = {
+    /** Resolves once a run left by a previous page has been recovered. */
+    ready: queue.recover().catch(() => null),
+    marketplace: config.marketplace,
+    bus,
+    queue,
+    activity,
+    log,
+    alerts: () => [...alerts.values()],
+    setAlert,
+    clearAlert,
+    captchaActive: () => captchaActive,
+    refreshUsage,
+    circuit: () => store.get(KEYS.CIRCUIT),
+    pageType: () => config.pageType(location),
+    diagnostics: () => health(config.selectors, config.pageType(location)),
+    riskAcknowledged: async () => Boolean(await store.get(KEYS.RISK_ACK)),
+    acknowledgeRisk: () => store.set(KEYS.RISK_ACK, Date.now()),
+    destroy: () => {
+      stopCaptcha();
+      stopNet();
+      stopStorage();
+      queue.stop();
+    },
+  };
+  return runtime;
+}
+
+/** @typedef {ReturnType<typeof createRuntime>} Runtime */

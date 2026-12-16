@@ -20,7 +20,10 @@ const HOSTS = {
  * @type {Record<string, Array<[RegExp, string]>>}
  */
 const ROUTES = {
-  poshmark: [[/^\/closet\/[^/]+/, 'closet.html']],
+  poshmark: [
+    [/^\/closet\/[^/]+/, 'closet.html'],
+    [/^\/listing\//, 'listing.html'],
+  ],
   other: [[/.*/, 'page.html']],
 };
 
@@ -54,6 +57,12 @@ export const test = base.extend({
     });
     await context.route('**/*', async (route) => {
       const url = new URL(route.request().url());
+      // `/__status/<code>` on a marketplace host answers with that status (rate-limit tests).
+      const status = /^\/__status\/(\d{3})$/.exec(url.pathname);
+      if (status && url.hostname in HOSTS) {
+        await route.fulfill({ status: Number(status[1]), contentType: 'application/json', body: '{}' });
+        return;
+      }
       const file = fixtureFor(url);
       if (file && existsSync(file)) {
         await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: readFileSync(file, 'utf8') });

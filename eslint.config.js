@@ -32,8 +32,20 @@ const extensionRules = {
       message: 'Marketplace clicks go through the pacing engine helper only (docs/RULES.md).',
     },
     {
+      selector: 'CallExpression[callee.property.name="dispatchEvent"]',
+      message: 'Marketplace events are dispatched by the pacing engine helper only (docs/RULES.md).',
+    },
+    {
       selector: 'NewExpression[callee.name="Function"]',
       message: 'No dynamic code.',
+    },
+  ],
+  'no-restricted-imports': [
+    'error',
+    {
+      patterns: [
+        { group: ['**/lib/actions.js', './actions.js'], message: 'Only the queue runner may import actions.js: use ctx.click / ctx.setValue (docs/RULES.md).' },
+      ],
     },
   ],
 };
@@ -76,6 +88,8 @@ export default [
   { files: ['extension/src/shared/messaging.js'], rules: { 'no-restricted-properties': propsExcept(['sendMessage', 'onMessage']) } },
   { files: ['extension/src/selectors/**/*.js', 'extension/src/content/sidebar/**/*.js'], rules: { 'no-restricted-syntax': syntaxExcept('selectors live only') } },
   { files: ['extension/src/content/lib/actions.js'], rules: { 'no-restricted-syntax': syntaxExcept('pacing engine') } },
+  { files: ['extension/src/content/lib/download.js'], rules: { 'no-restricted-syntax': syntaxExcept('pacing engine helper only (docs/RULES.md).') } },
+  { files: ['extension/src/content/lib/queue.js'], rules: { 'no-restricted-imports': 'off' } },
   {
     files: ['worker/**/*.js'],
     languageOptions: { globals: { ...globals.serviceworker } },
@@ -86,7 +100,7 @@ export default [
     languageOptions: { globals: { ...globals.node } },
   },
   {
-    files: ['tests/e2e/**/*.js'],
+    files: ['tests/**/*.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser, chrome: 'readonly' } },
   },
 ];

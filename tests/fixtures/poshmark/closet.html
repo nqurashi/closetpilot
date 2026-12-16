@@ -3,16 +3,51 @@
   <head>
     <meta charset="utf-8" />
     <title>Fixture: Poshmark closet (synthetic)</title>
+    <style>
+      /* Hostile host styles: must not reach the sidebar (UI-02). */
+      * { color: rgb(255, 0, 0) !important; font-size: 30px !important; font-family: Georgia, serif !important; }
+      button { background: lime !important; border: 5px dashed blue !important; }
+      aside, section, div, h2 { display: block; padding: 40px; }
+      .cp-btn, .cp-panel, .cp-tab { display: none !important; }
+      body { margin: 0; }
+      .fixture-text { letter-spacing: 3px; }
+    </style>
   </head>
   <body>
     <!-- SYNTHETIC fixture. Replace with markup captured from a real test closet once the owner supplies an account (Q1). -->
     <main id="content">
-      <div class="tile" data-et-name="listing" data-post-id="fixture-1">
-        <a class="tile__covershot" href="/listing/Fixture-Denim-Jacket-fixture-1"><img alt="" src="" /></a>
-        <a class="tile__title" href="/listing/Fixture-Denim-Jacket-fixture-1">Fixture Denim Jacket</a>
-        <span class="p--t--1">$40</span>
-        <button type="button" data-et-name="share" aria-label="Share">Share</button>
-      </div>
+      <p class="fixture-text">Closet of fixture_user</p>
+      <nav>
+        <a id="spa-link" href="/listing/Fixture-Denim-Jacket-fixture-1">SPA link to listing</a>
+        <a id="full-link" href="/listing/Fixture-Denim-Jacket-fixture-1?full=1">Full link to listing</a>
+      </nav>
+      <section id="tiles">
+        <div class="tile" data-et-name="listing" data-post-id="fixture-1">
+          <a class="tile__covershot" href="/listing/Fixture-Denim-Jacket-fixture-1"><img alt="Denim jacket" src="data:," /></a>
+          <a class="tile__title" href="/listing/Fixture-Denim-Jacket-fixture-1">Fixture Denim Jacket</a>
+          <span class="p--t--1">$40</span>
+          <button type="button" data-et-name="share" aria-label="Share">Share</button>
+        </div>
+        <div class="tile" data-et-name="listing" data-post-id="fixture-2">
+          <a class="tile__covershot" href="/listing/Fixture-Red-Dress-fixture-2"><img alt="Red dress" src="data:," /></a>
+          <a class="tile__title" href="/listing/Fixture-Red-Dress-fixture-2">Fixture Red Dress</a>
+          <span class="p--t--1">$12</span>
+          <button type="button" data-et-name="share" aria-label="Share">Share</button>
+        </div>
+      </section>
     </main>
+    <script>
+      // SPA navigation like Poshmark's client router: swap main content and push history, no page load.
+      document.getElementById('spa-link').addEventListener('click', (e) => {
+        e.preventDefault();
+        const main = document.getElementById('content');
+        const fresh = document.createElement('main');
+        fresh.id = 'content';
+        fresh.innerHTML = '<h1 class="listing-title">Fixture Denim Jacket</h1><p>SPA listing view</p>';
+        main.replaceWith(fresh);
+        history.pushState({}, '', '/listing/Fixture-Denim-Jacket-fixture-1');
+      });
+      window.addEventListener('popstate', () => location.reload());
+    </script>
   </body>
 </html>

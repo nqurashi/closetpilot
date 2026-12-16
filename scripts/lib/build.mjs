@@ -12,6 +12,7 @@ export const ENTRIES = {
   'content/marketplace-helpers.js': 'content/marketplace-helpers.js',
   'content/poshmark-engine.js': 'content/poshmark-engine.js',
   'content/sidebar.js': 'content/sidebar.js',
+  'content/net-monitor.js': 'content/net-monitor.js',
   'utils/byok-client.js': 'utils/byok-client.js',
   'utils/license-client.js': 'utils/license-client.js',
 };

@@ -23,6 +23,8 @@ describe('project lint rules', () => {
     ['document.querySelector(".tile");', 'no-restricted-syntax'],
     ['document.querySelectorAll(`div.tile`);', 'no-restricted-syntax'],
     ['btn.click();', 'no-restricted-syntax'],
+    ['btn.dispatchEvent(new MouseEvent("click"));', 'no-restricted-syntax'],
+    ['import { humanClick } from "./lib/actions.js";', 'no-restricted-imports'],
     ['eval("x");', 'no-eval'],
     ['console.log("key");', 'no-console'],
   ])('flags `%s` in engine code', async (code, rule) => {
@@ -44,6 +46,11 @@ describe('project lint rules', () => {
 
   it('allows .click() only in the pacing action helper', async () => {
     expect(await ruleIds('el.click();', 'extension/src/content/lib/actions.js')).toEqual([]);
+  });
+
+  it('lets only the queue runner import the action helpers', async () => {
+    expect(await ruleIds('import { humanClick } from "./actions.js";', 'extension/src/content/lib/queue.js')).toEqual([]);
+    expect(await ruleIds('import { humanClick } from "../lib/actions.js";', 'extension/src/content/sidebar/app.js')).toContain('no-restricted-imports');
   });
 
   it('allows console only in the logger', async () => {

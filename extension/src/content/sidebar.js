@@ -1,31 +1,26 @@
-// Content entry (dist: content/sidebar.js). Mounts the sidebar host in a Shadow DOM.
-// M1 replaces the shell with the full 3-tab sidebar; this guard and mount stay.
+// Content entry (dist: content/sidebar.js). Mounts the sidebar once per page and keeps it mounted across
+// SPA navigations (UI-04). The toolbar icon toggles visibility without touching a running queue (UI-03).
+import { logError } from '../shared/logger.js';
 import { MSG, onMessageType } from '../shared/messaging.js';
+import { ROOT_ID, mountSidebar } from './sidebar/app.js';
 
-const ROOT_ID = 'cp-sidebar-root';
+const g = /** @type {any} */ (globalThis);
 
-function mount() {
-  if (document.getElementById(ROOT_ID)) return;
-  const host = document.createElement('div');
-  host.id = ROOT_ID;
-  const shadow = host.attachShadow({ mode: 'open' });
-  const panel = document.createElement('aside');
-  panel.className = 'cp-panel';
-  panel.setAttribute('aria-label', 'ClosetPilot');
-  const title = document.createElement('h2');
-  title.className = 'cp-title';
-  title.textContent = 'ClosetPilot';
-  panel.append(title);
-  shadow.append(panel);
-  document.documentElement.append(host);
+async function main() {
+  if (g.ClosetPilot?.sidebar || document.getElementById(ROOT_ID)) return;
+  const runtime = g.ClosetPilot?.runtime;
+  if (!runtime) return;
+  g.ClosetPilot.sidebar = { pending: true };
+  const sidebar = await mountSidebar(runtime, { features: g.ClosetPilot.features ?? [] });
+  if (!sidebar) return;
+  g.ClosetPilot.sidebar = sidebar;
+
+  // Some SPAs rebuild the document element's children. Re-attach the same host (state kept, never duplicated).
+  new MutationObserver(() => {
+    if (!sidebar.host.isConnected) document.documentElement.append(sidebar.host);
+  }).observe(document.documentElement, { childList: true });
+
+  onMessageType(MSG.TOGGLE_SIDEBAR, () => sidebar.toggle());
 }
 
-function toggle() {
-  const host = document.getElementById(ROOT_ID);
-  if (!host) return mount();
-  host.hidden = !host.hidden;
-}
-
-mount();
-
-onMessageType(MSG.TOGGLE_SIDEBAR, toggle);
+main().catch((e) => logError('sidebar failed to load', e instanceof Error ? e.message : e));
