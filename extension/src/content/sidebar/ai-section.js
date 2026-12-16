@@ -5,29 +5,8 @@ import * as store from '../../shared/storage.js';
 import { KEYS } from '../../shared/storage-keys.js';
 import * as byok from '../lib/byok.js';
 import { isError } from '../lib/errors.js';
+import { copyText } from './clipboard.js';
 import { h, setText } from './h.js';
-
-/**
- * Copy text: the async clipboard API where the page allows it, else a hidden-selection copy.
- * @param {string} text
- * @param {HTMLInputElement | HTMLTextAreaElement} field the box holding the same text (selection fallback)
- */
-async function copyText(text, field) {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // fall through to the selection copy
-  }
-  field.focus();
-  field.select();
-  // Deprecated but still the only option on insecure pages (local test harness).
-  const ok = document.execCommand('copy');
-  field.setSelectionRange(field.value.length, field.value.length);
-  return ok;
-}
 
 /**
  * @param {import('../lib/runtime.js').Runtime} runtime

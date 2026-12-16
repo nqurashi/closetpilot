@@ -93,3 +93,35 @@ export function validate(defs) {
   }
   return problems;
 }
+
+/** A structural token: starts with a letter, word characters plus . : - only, at most 60 long. */
+const HINT_VALUE = /^[A-Za-z][\w.:-]{0,59}$/;
+
+/**
+ * Distinct values of structural attributes on the page, with counts, for the Diagnostics report.
+ * Long ids inside a value are folded to "*" so "tile-6512abcd1234" and "tile-6512abcd9999" group together.
+ * Values that do not look like a structural token (spaces, quotes, other text) are skipped.
+ * @param {string[]} attrs
+ * @param {ParentNode} [root]
+ * @param {number} [limit] distinct values kept per attribute
+ * @returns {{ attr: string, values: [string, number][], more: boolean }[]}
+ */
+export function pageHints(attrs, root = document, limit = 120) {
+  return attrs.map((attr) => {
+    /** @type {Map<string, number>} */
+    const counts = new Map();
+    let more = false;
+    for (const el of root.querySelectorAll(`[${attr}]`)) {
+      const raw = (el.getAttribute(attr) ?? '').trim();
+      if (!HINT_VALUE.test(raw)) continue;
+      const v = raw.replace(/[0-9a-f]{8,}|\d{4,}/gi, '*');
+      if (!counts.has(v) && counts.size >= limit) {
+        more = true;
+        continue;
+      }
+      counts.set(v, (counts.get(v) ?? 0) + 1);
+    }
+    const values = /** @type {[string, number][]} */ ([...counts].sort((a, b) => a[0].localeCompare(b[0])));
+    return { attr, values, more };
+  });
+}

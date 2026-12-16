@@ -200,6 +200,20 @@ describe('sidebar state', () => {
     expect($('#cp-panel-settings [role="status"]')?.textContent).toBe('Page type "closet": 1 of 2 elements found.');
   });
 
+  it('Copy report fills the report box and copies it (ENG-02)', async () => {
+    const exec = vi.fn(() => true);
+    /** @type {any} */ (document).execCommand = exec;
+    const { $ } = await mount(fakeRuntime({ pageHints: () => [{ attr: 'data-testid', values: [['grid', 2]], more: false }] }));
+    /** @type {HTMLButtonElement} */ ($('#cp-diag-copy')).click();
+    await vi.waitFor(() => expect($('#cp-panel-settings [role="status"]')?.textContent).toContain('Report copied'));
+    const box = /** @type {HTMLTextAreaElement} */ ($('#cp-diag-report'));
+    expect(box.classList.contains('cp-hidden')).toBe(false);
+    expect(box.value).toContain('Page type: closet');
+    expect(box.value).toContain('- poshmark.tile.title: MISSING, verified 2026-12-20');
+    expect(box.value).toContain('data-testid: grid x2');
+    expect(exec).toHaveBeenCalledWith('copy');
+  });
+
   it('renders registered feature sections into their tab, and survives a broken one', async () => {
     const rt = fakeRuntime();
     sb = await mountSidebar(/** @type {any} */ (rt), {

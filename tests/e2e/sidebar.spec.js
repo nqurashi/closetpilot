@@ -148,6 +148,25 @@ test('ENG-02: diagnostics checks page elements on the closet page', async ({ con
   await expect(sidebar(page).getByRole('list', { name: 'Selector check results' })).toContainText('poshmark.closet.tile');
 });
 
+test('ENG-02: Copy report puts a plain-text report on the clipboard with element names and structure only', async ({ context, serviceWorker: _sw }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(CLOSET).origin });
+  const page = await context.newPage();
+  await openCloset(page);
+  await sidebar(page).getByRole('tab', { name: 'BYOK & Key' }).click();
+  await sidebar(page).getByRole('button', { name: 'Copy report' }).click();
+  await expect(sidebar(page).getByRole('status').filter({ hasText: 'Page type "closet"' })).toContainText('Report copied');
+  const report = await sidebar(page).getByRole('textbox', { name: 'Diagnostics report' }).inputValue();
+  expect(report).toContain('ClosetPilot diagnostics report');
+  expect(report).toContain('Version: 1.0.0');
+  expect(report).toContain('Elements found: 8 of 8');
+  expect(report).toContain('- poshmark.closet.tile: found (primary), unverified');
+  expect(report).toMatch(/data-et-name: .*listing/);
+  // Listing text from the page never goes into the report.
+  expect(report).not.toContain('Fixture Denim Jacket');
+  expect(report).not.toContain('?');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(report);
+});
+
 test('ARCH-12 / P1-UI-03: the service worker answers after being stopped', async ({ context, extensionId }) => {
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/manifest.json`);

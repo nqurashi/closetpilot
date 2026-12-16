@@ -36,3 +36,9 @@ export const CAPTCHA_RESPONSE = {
   verified: null,
   note: 'Standard reCAPTCHA v2 response field: the 2Captcha token is written here (PACE-07).',
 };
+
+/**
+ * Attributes whose values describe page structure, not user content. The Diagnostics report lists their
+ * values (never text or field contents) so a broken selector can be fixed from a pasted report.
+ */
+export const PAGE_HINT_ATTRS = ['data-testid', 'data-et-name', 'name'];

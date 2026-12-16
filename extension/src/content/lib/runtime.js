@@ -3,8 +3,8 @@
 import { MSG, sendToBackground } from '../../shared/messaging.js';
 import * as store from '../../shared/storage.js';
 import { KEYS } from '../../shared/storage-keys.js';
-import { health } from '../../selectors/registry.js';
-import { CAPTCHA } from '../../selectors/common.js';
+import { health, pageHints } from '../../selectors/registry.js';
+import { CAPTCHA, PAGE_HINT_ATTRS } from '../../selectors/common.js';
 import { ActivityLog } from './activity.js';
 import * as byok from './byok.js';
 import { readSitekey, watchCaptcha } from './captcha.js';
@@ -242,6 +242,7 @@ export function createRuntime(config) {
     circuit: () => store.get(KEYS.CIRCUIT),
     pageType: () => config.pageType(location),
     diagnostics: () => health(config.selectors, config.pageType(location)),
+    pageHints: () => pageHints(PAGE_HINT_ATTRS),
     riskAcknowledged: async () => Boolean(await store.get(KEYS.RISK_ACK)),
     acknowledgeRisk: () => store.set(KEYS.RISK_ACK, Date.now()),
     destroy: () => {
