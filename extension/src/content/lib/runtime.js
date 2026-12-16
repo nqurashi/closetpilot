@@ -81,22 +81,36 @@ export function createRuntime(config) {
   queue.on('clearAlert', clearAlert);
   queue.on('usage', (u) => bus.emit('usage', u));
 
-  // CAPTCHA: pause immediately, chime, badge, alert; resume automatically once it is gone (P1-PM-04).
+  // CAPTCHA (P1-PM-04): during a run, pause before the next action, chime, badge and alert; resume by itself
+  // once the challenge is gone. While idle a CAPTCHA is just part of normal browsing, so nothing is shown.
   let captchaActive = false;
+  let captchaAlerted = false;
+  const applyCaptcha = () => {
+    if (captchaActive && queue.running && !captchaAlerted) {
+      captchaAlerted = true;
+      queue.pause('captcha', 'CAPTCHA Detected - Solve to Resume');
+      setAlert({ id: 'captcha', level: 'warning', title: 'CAPTCHA Detected - Solve to Resume', text: 'Automation is paused. Solve the CAPTCHA on the page and it will continue by itself.' });
+      void sendToBackground(MSG.CAPTCHA_ALERT, { active: true }).catch(() => {});
+      log('CAPTCHA detected: paused', 'warn');
+      playChime();
+    } else if (!captchaActive && captchaAlerted) {
+      captchaAlerted = false;
+      clearAlert('captcha');
+      void sendToBackground(MSG.CAPTCHA_ALERT, { active: false }).catch(() => {});
+      if (queue.pauseReason === 'captcha') queue.resume('captcha');
+    }
+  };
   const stopCaptcha = watchCaptcha(CAPTCHA, (active) => {
     captchaActive = active;
     bus.emit('captcha', active);
-    void sendToBackground(MSG.CAPTCHA_ALERT, { active }).catch(() => {});
-    if (active) {
-      setAlert({ id: 'captcha', level: 'warning', title: 'CAPTCHA Detected - Solve to Resume', text: 'Automation is paused. Solve the CAPTCHA on the page and it will continue by itself.' });
-      if (queue.running) {
-        queue.pause('captcha', 'CAPTCHA Detected - Solve to Resume');
-        log('CAPTCHA detected: paused', 'warn');
-        playChime();
-      }
-    } else {
+    applyCaptcha();
+  });
+  queue.on('state', (st) => {
+    if (st.status === 'running') applyCaptcha();
+    else if (st.status !== 'paused' && captchaAlerted) {
+      captchaAlerted = false;
       clearAlert('captcha');
-      if (queue.pauseReason === 'captcha') queue.resume('captcha');
+      void sendToBackground(MSG.CAPTCHA_ALERT, { active: false }).catch(() => {});
     }
   });
 

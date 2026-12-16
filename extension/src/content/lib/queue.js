@@ -186,6 +186,7 @@ export class QueueRunner extends Emitter {
       updatedAt: t,
     };
     ['selector', 'error', 'cap', 'busy'].forEach((id) => this.emit('clearAlert', id));
+    this.emit('state', this.state);
     await this.persist();
     this.deps.log(`Started: ${job.label} (${job.items.length} items)`);
     this.heartbeat = setInterval(() => void this.persist(), HEARTBEAT_MS);

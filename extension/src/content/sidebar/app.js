@@ -161,7 +161,8 @@ export async function mountSidebar(runtime, opts = {}) {
     settings: h('div', { class: 'cp-features' }),
   };
 
-  const feed = h('ul', { class: 'cp-feed', attrs: { role: 'log', 'aria-label': 'Activity feed', 'aria-live': 'off' } });
+  const feed = h('ul', { class: 'cp-feed' });
+  const feedLog = h('div', { attrs: { role: 'log', 'aria-label': 'Activity feed', 'aria-live': 'off' } }, [feed]);
   const feedEmpty = h('li', { class: 'cp-feed-empty', text: 'No activity yet.' });
   const clearFeed = h('button', {
     class: 'cp-link-btn',
@@ -182,7 +183,7 @@ export async function mountSidebar(runtime, opts = {}) {
     h('div', { class: 'cp-row' }, [resumeBtn, stopBtn]),
     featureSlots.automate,
     h('div', { class: 'cp-feed-head' }, [h('h3', { class: 'cp-section-title', text: 'Activity' }), clearFeed]),
-    feed,
+    feedLog,
   );
 
   // ---------- AI panel ----------
