@@ -5,7 +5,7 @@ One branch per milestone (`milestone/mN-name`), merged into `main` when every ch
 | Milestone | Branch | Scope | Status |
 |---|---|---|---|
 | M0 Bootstrap | `milestone/m0-bootstrap` | Workspace, lint rules, typecheck, Vitest, Playwright with unpacked extension and fixture routing, esbuild to spec layout + zip, `audit:cws`, CI, docs, placeholder icons | Done |
-| M1 Platform core | `milestone/m1-core` | Message contract, storage schema, service worker router, alarms, pacing engine, queue runner, circuit breaker, selector registry + Diagnostics, sidebar shell | Todo |
+| M1 Platform core | `milestone/m1-core` | Message contract, storage schema, service worker router, alarms, pacing engine, queue runner, circuit breaker, selector registry + Diagnostics, sidebar shell | Done |
 | M2 Licensing and freemium | `milestone/m2-licensing` | Worker endpoints + tests, activation client, entitlements, free tier limits | Todo |
 | M3 Poshmark engine | `milestone/m3-poshmark` | Share, party share, Offer to Likers with floor, closet sorter, CSV backup, scheduled sharing | Todo |
 | M4 BYOK AI, comps, v1.0.0 | `milestone/m4-ai-release` | Settings, key verify, 2Captcha, AI optimizer, sold comps, v1.0.0 release | Todo |

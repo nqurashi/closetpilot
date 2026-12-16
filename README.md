@@ -34,7 +34,9 @@ extension/
   manifest.config.js   manifest source (rendered into dist/manifest.json)
   src/
     background/        service worker entry (dist: background.js)
-    content/           content entries: marketplace-helpers, poshmark-engine, sidebar (+ sidebar.css)
+    content/           content entries: marketplace-helpers, poshmark-engine, sidebar (+ sidebar.css), net-monitor (MAIN world)
+      lib/             runtime, queue runner, pacing, waits, CAPTCHA watcher, CSV, action helpers
+      sidebar/         Shadow DOM sidebar UI
     utils/             content entries: byok-client, license-client
     shared/            messages.js, storage-keys.js, messaging.js, logger.js
     selectors/         marketplace selectors (the only place selectors live)
@@ -46,4 +48,4 @@ tests/                 unit tests, e2e specs, fixture pages
 docs/                  architecture, rules, tasks
 ```
 
-More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RULES.md](docs/RULES.md), [docs/TASKS.md](docs/TASKS.md).
+More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RULES.md](docs/RULES.md), [docs/SELECTORS.md](docs/SELECTORS.md), [docs/TASKS.md](docs/TASKS.md).

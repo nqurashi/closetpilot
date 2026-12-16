@@ -1,0 +1,25 @@
+# Selectors
+
+Marketplace pages change. Every CSS selector ClosetPilot uses lives in one file per marketplace under `extension/src/selectors/`, so a fix is a one-line data change.
+
+## Format
+```js
+closetTile: {
+  name: 'poshmark.closet.tile',            // unique, shown in alerts and Diagnostics
+  primary: 'div.tile[data-et-name="listing"]',
+  fallbacks: ['div.tile'],                 // tried in order if primary finds nothing
+  pages: ['closet', 'party'],              // page types where it should exist (pageType() in the same file)
+  verified: null,                          // 'YYYY-MM-DD' when last checked on the live site, null if never
+  note: 'optional',
+},
+```
+
+## When a selector breaks
+1. The running action pauses and the sidebar shows "Page element not found" with the selector name. Nothing crashes and nothing else is clicked.
+2. Open the sidebar, tab **BYOK & Key**, **Diagnostics > Check page elements** on the affected page. Missing elements are listed by name.
+3. In Chrome DevTools, find the element and write a stable selector (prefer `data-*` attributes over generated class names).
+4. Put the new selector in `primary` (keep the old one as a fallback if it may come back), set `verified` to today's date.
+5. `pnpm test && pnpm build`, reload the extension, run Diagnostics again, then press **Resume**.
+
+## Status
+All Poshmark selectors come from the supplied specification and are **unverified** until checked on a live test closet. Fallbacks are only added once seen on real markup.
