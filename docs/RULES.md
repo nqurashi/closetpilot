@@ -1,0 +1,20 @@
+# Project rules
+
+Each rule below is enforced by a check. If you need to break one, the check must change in the same PR with a reason.
+
+| Rule | Enforced by |
+|---|---|
+| 100% client side. No analytics, telemetry, remote code, `eval`, `new Function`, string timers, remote `<script>`, `importScripts` | ESLint (`no-eval`, `no-implied-eval`, `no-new-func`), `audit:cws` code scan |
+| Permissions only `storage`, `alarms`, `activeTab` (v1) plus `tabs` (v2). Anything else needs owner approval first | `audit:cws` permission allowlist |
+| Host permissions are exact https origins on an allowlist; the licensing Worker host is pinned (never `*.workers.dev`); no `<all_urls>`, no `cookies` | `audit:cws` host allowlist, build rejects a wildcard `CP_WORKER_ORIGIN` |
+| BYOK keys stay in `chrome.storage.local`, go only to their own provider from the service worker, are never logged and never rendered into the page | `no-console` outside `shared/logger.js`; key-literal scan; unit tests on provider clients and Worker payloads (M2, M4) |
+| Never set `innerHTML` / `outerHTML` / `insertAdjacentHTML`; use `textContent` and DOM nodes | ESLint `no-restricted-properties` |
+| Storage access only through `shared/storage.js`, keys only from `shared/storage-keys.js` | ESLint: `chrome.storage` allowed only in `shared/storage.js` |
+| Messaging only through `shared/messaging.js`, names only from `shared/messages.js` | ESLint: `sendMessage` / `onMessage` allowed only in `shared/messaging.js`; unit test that every sent message has a handler (M1) |
+| Marketplace selectors live only in `extension/src/selectors/*.js` (primary + fallback + last verified date). A missing selector pauses the queue and shows a sidebar alert | ESLint: literal selectors in `querySelector*` / `closest` / `matches` allowed only in `selectors/` and the sidebar's own Shadow DOM code |
+| Every automated marketplace action goes through the pacing engine (2.5 to 6.5 s jitter, 45 to 90 s break every 100 actions, daily cap, CAPTCHA stop, 429/403 circuit breaker with 15 min cooldown) | ESLint: `.click()` allowed only in `content/lib/actions.js`, which only the queue runner calls; pacing unit tests (M1) |
+| Money guardrail: no offer, promote or relist price with net below the user's floor is ever sent. Fee tables live only in `config/fees.js` | Unit tests that reproduce every QA worked example (M3, M5, M6) |
+| Destructive actions (end listing, deactivate, delete, relist) need a dry-run preview and a confirm step with the count | e2e (M5, M6) |
+| All injected DOM uses `cp-` ids and classes; the sidebar renders in a Shadow DOM under `#cp-sidebar-root` | e2e |
+| No em dash (U+2014) anywhere: UI text, docs, comments, commits | `audit:cws` scans every committed text file |
+| Package layout matches the spec file structure | build output unit test, `audit:cws` layout check |

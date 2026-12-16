@@ -1,0 +1,8 @@
+/* Page-level styles for injected cp- elements only. The sidebar itself is styled inside its Shadow DOM. */
+#cp-sidebar-root {
+  all: initial;
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 2147483646;
+}
