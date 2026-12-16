@@ -63,7 +63,7 @@ function syntaxExcept(/** @type {string} */ text) {
 }
 
 export default [
-  { ignores: ['node_modules/', '**/node_modules/', 'dist/', 'coverage/', 'test-results/', 'playwright-report/', 'all_mds/', 'Documents/', '.wrangler/'] },
+  { ignores: ['node_modules/', '**/node_modules/', 'dist/', 'coverage/', 'test-results/', 'playwright-report/', 'all_mds/', 'Documents/', '**/.wrangler/', 'worker/seed/'] },
   js.configs.recommended,
   {
     languageOptions: { ecmaVersion: 2023, sourceType: 'module' },
@@ -96,7 +96,7 @@ export default [
     rules: { 'no-eval': 'error', 'no-new-func': 'error', 'no-console': 'error' },
   },
   {
-    files: ['scripts/**/*.mjs', 'tests/**/*.js', '*.config.js', 'worker/*.config.js'],
+    files: ['scripts/**/*.mjs', 'tests/**/*.js', '*.config.js', 'worker/*.config.js', 'worker/scripts/**/*.mjs'],
     languageOptions: { globals: { ...globals.node } },
   },
   {

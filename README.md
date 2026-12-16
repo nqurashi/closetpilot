@@ -17,6 +17,8 @@ Chrome MV3 extension for resellers: closet sharing, bulk offers with a net-profi
 | `pnpm e2e` | Playwright: loads the unpacked build in Chromium against local fixture pages (no live sites) |
 | `pnpm audit:cws` | Chrome Web Store and project checks on the build and repo |
 | `pnpm --filter worker test` | Worker tests only |
+| `pnpm --filter worker dev` | Run the licensing Worker locally (`seed:local` loads QA keys) |
+| `pnpm --filter worker deploy` | Deploy the Worker (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) |
 
 Before every commit: `pnpm lint && pnpm typecheck && pnpm test && pnpm build`. Before every PR also `pnpm e2e && pnpm audit:cws`.
 
@@ -45,7 +47,7 @@ extension/
 worker/                Cloudflare licensing Worker
 scripts/               build, audit, icon generator
 tests/                 unit tests, e2e specs, fixture pages
-docs/                  architecture, rules, tasks
+docs/                  architecture, rules, selectors, tasks, deployment
 ```
 
-More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RULES.md](docs/RULES.md), [docs/SELECTORS.md](docs/SELECTORS.md), [docs/TASKS.md](docs/TASKS.md).
+More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RULES.md](docs/RULES.md), [docs/SELECTORS.md](docs/SELECTORS.md), [docs/TASKS.md](docs/TASKS.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).

@@ -3,7 +3,12 @@
 import { test as base, chromium, expect } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { EXT_OUT, ROOT } from '../../scripts/lib/paths.mjs';
+import { E2E_OUT as EXT_OUT, E2E_WORKER_ORIGIN, ROOT } from '../../scripts/lib/paths.mjs';
+import worker from '../../worker/src/index.js';
+import { MemoryKV } from '../../worker/test/memory-kv.js';
+import { QA_RECORDS } from '../../worker/scripts/seed.mjs';
+
+const LICENSE_HOST = new URL(E2E_WORKER_ORIGIN).hostname;
 
 const FIXTURES = path.join(ROOT, 'tests/fixtures');
 
@@ -43,13 +48,24 @@ export function fixtureFor(url) {
  *     context: import('@playwright/test').BrowserContext,
  *     serviceWorker: import('@playwright/test').Worker,
  *     extensionId: string,
+ *     licenseKV: MemoryKV,
+ *     licenseCalls: Array<{ path: string, body: string }>,
  *   },
  *   import('@playwright/test').PlaywrightWorkerArgs & import('@playwright/test').PlaywrightWorkerOptions
  * >}
  */
 export const test = base.extend({
   // eslint-disable-next-line no-empty-pattern
-  context: async ({}, use) => {
+  licenseKV: async ({}, use) => {
+    const kv = new MemoryKV();
+    for (const r of QA_RECORDS) kv.map.set(r.license_key, JSON.stringify(r));
+    await use(kv);
+  },
+  // eslint-disable-next-line no-empty-pattern
+  licenseCalls: async ({}, use) => {
+    await use([]);
+  },
+  context: async ({ licenseKV, licenseCalls }, use) => {
     if (!existsSync(path.join(EXT_OUT, 'manifest.json'))) throw new Error('Build missing: run pnpm build');
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
@@ -57,6 +73,18 @@ export const test = base.extend({
     });
     await context.route('**/*', async (route) => {
       const url = new URL(route.request().url());
+      // The licensing Worker host is served by the real Worker code with the QA keys (in-memory KV).
+      if (url.hostname === LICENSE_HOST) {
+        const req = route.request();
+        const body = req.postData() ?? undefined;
+        licenseCalls.push({ path: url.pathname, body: body ?? '' });
+        const res = await worker.fetch(
+          new Request(url, { method: req.method(), headers: await req.allHeaders(), body: req.method() === 'GET' ? undefined : body }),
+          { LICENSE_KV: licenseKV, WEBHOOK_SECRET_TOKEN: 'e2e' },
+        );
+        await route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() });
+        return;
+      }
       // `/__status/<code>` on a marketplace host answers with that status (rate-limit tests).
       const status = /^\/__status\/(\d{3})$/.exec(url.pathname);
       if (status && url.hostname in HOSTS) {

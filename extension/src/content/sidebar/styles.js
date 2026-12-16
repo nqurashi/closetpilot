@@ -72,4 +72,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .cp-ok { color: #166534; font-weight: 700; }
 .cp-bad { color: #b91c1c; font-weight: 700; }
 .cp-muted { color: #64748b; }
+.cp-msg-ok { color: #166534; font-weight: 600; }
+.cp-msg-error { color: #b91c1c; font-weight: 600; }
+.cp-alert-actions { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.cp-alert-btn { background: #ffffff; border: 1px solid currentColor; color: inherit; border-radius: 4px; padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: none; }
 `;

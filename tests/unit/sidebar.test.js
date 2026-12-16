@@ -212,3 +212,34 @@ describe('sidebar state', () => {
     expect(rt.log).toHaveBeenCalledWith(expect.stringContaining('boom'), 'error');
   });
 });
+
+describe('alert actions (LIC-04, UI-06)', () => {
+  it('the upgrade button opens the key tab and focuses the license field; only https links render', async () => {
+    const alert = {
+      id: 'cap',
+      level: 'info',
+      title: 'Unlock Unlimited Pro (Lifetime Deal)',
+      text: 'Free shares used.',
+      action: { label: 'Enter license key', tab: 'settings', focus: 'cp-license-key' },
+      link: { label: 'Get Lifetime Deal', href: 'javascript:alert(1)' },
+    };
+    const rt = fakeRuntime({ alerts: () => [alert] });
+    sb = await mountSidebar(/** @type {any} */ (rt), {
+      features: [{ tab: 'settings', render: () => Object.assign(document.createElement('input'), { id: 'cp-license-key' }) }],
+    });
+    const $ = (/** @type {string} */ s) => sb.shadow.querySelector(s);
+    rt.bus.emit('alerts', [alert]);
+    const box = $('[data-alert-id="cap"]');
+    expect(box?.querySelector('a')).toBeNull();
+    const btn = /** @type {HTMLButtonElement} */ (box?.querySelector('button.cp-alert-btn'));
+    expect(btn.textContent).toBe('Enter license key');
+    btn.click();
+    expect($('#cp-panel-settings')?.classList.contains('cp-hidden')).toBe(false);
+    expect(sb.shadow.activeElement?.id).toBe('cp-license-key');
+
+    rt.bus.emit('alerts', [{ ...alert, link: { label: 'Get Lifetime Deal', href: 'https://example.com/buy' } }]);
+    const a = $('[data-alert-id="cap"] a');
+    expect(a?.getAttribute('href')).toBe('https://example.com/buy');
+    expect(a?.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+});

@@ -15,3 +15,6 @@ playwright-report/
 all_mds/
 Documents/
 CLAUDE.md
+
+# Generated QA seed data
+worker/seed/

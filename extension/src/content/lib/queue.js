@@ -80,7 +80,10 @@ const ACTIVE = ['running', 'paused'];
  */
 
 /**
- * @typedef {{ id: string, level: 'error' | 'warning' | 'info', title: string, text: string }} QueueAlert
+ * @typedef {{
+ *   id: string, level: 'error' | 'warning' | 'info', title: string, text: string, plan?: 'free' | 'pro',
+ *   action?: { label: string, tab: string, focus?: string }, link?: { label: string, href: string },
+ * }} QueueAlert
  * @typedef {{
  *   state: QueueState,
  *   status: { phase: 'run' | 'wait' | 'break' | 'paused', text: string, remainingMs?: number },
@@ -281,7 +284,7 @@ export class QueueRunner extends Emitter {
       return this.finish('done', '', `${job.label}: finished. ${this.state?.done ?? 0} done, ${this.state?.skipped ?? 0} skipped.`);
     } catch (e) {
       if (e instanceof CapReachedError) {
-        this.emit('alert', { id: 'cap', level: 'warning', title: 'Daily limit reached', text: e.message });
+        this.emit('alert', { id: 'cap', level: 'warning', title: 'Daily limit reached', text: e.message, plan: /** @type {'free' | 'pro'} */ (e.usage.plan) });
         return this.finish('stopped', 'cap_reached', e.message);
       }
       if (e instanceof CircuitOpenError || this.haltReason === 'circuit') {
