@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFi
 import path from 'node:path';
 import { zipSync } from 'fflate';
 import { SRC } from './paths.mjs';
-import { renderManifest, VERSION } from '../../extension/manifest.config.js';
+import { HARNESS_API_BASE, renderManifest, VERSION } from '../../extension/manifest.config.js';
 
 /** Entry source (relative to extension/src) to output file (relative to the package root). */
 export const ENTRIES = {
@@ -63,7 +63,11 @@ export async function buildExtension({ outDir, zipPath, workerOrigin, paceScale 
         minify: false,
         sourcemap: false,
         logLevel: 'silent',
-        define: { __CP_WORKER_ORIGIN__: JSON.stringify(workerOrigin ?? ''), __CP_PACE_SCALE__: String(paceScale) },
+        define: {
+          __CP_WORKER_ORIGIN__: JSON.stringify(workerOrigin ?? ''),
+          __CP_PACE_SCALE__: String(paceScale),
+          __CP_API_BASE__: JSON.stringify(harness ? HARNESS_API_BASE : ''),
+        },
       }),
     ),
   );

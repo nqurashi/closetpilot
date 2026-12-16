@@ -5,6 +5,17 @@ import { setCaptchaBadge } from './badge.js';
 import { consume, getUsage } from './usage.js';
 import { activate, deactivate, getView, resetDevices } from './license.js';
 import { consumeCsv } from './csv-quota.js';
+import {
+  getAiView,
+  openComps,
+  optimize,
+  removeAiKey,
+  removeCaptchaKey,
+  saveAiKey,
+  saveCaptchaKey,
+  setProvider,
+  solveCaptcha,
+} from './byok.js';
 
 /** @type {Record<string, (payload: any, sender: chrome.runtime.MessageSender) => unknown>} */
 export const handlers = {
@@ -21,4 +32,13 @@ export const handlers = {
   [MSG.LICENSE_DEACTIVATE]: () => deactivate(),
   [MSG.LICENSE_RESET_DEVICES]: (p) => resetDevices(String(p.key ?? ''), String(p.email ?? '')),
   [MSG.CSV_CONSUME]: () => consumeCsv(),
+  [MSG.AI_SETTINGS_GET]: () => getAiView(),
+  [MSG.AI_PROVIDER_SET]: (p) => setProvider(p.provider),
+  [MSG.AI_KEY_SAVE]: (p) => saveAiKey(p.provider, p.key),
+  [MSG.AI_KEY_REMOVE]: (p) => removeAiKey(p.provider),
+  [MSG.AI_OPTIMIZE]: (p) => optimize(p),
+  [MSG.CAPTCHA_KEY_SAVE]: (p) => saveCaptchaKey(p.key),
+  [MSG.CAPTCHA_KEY_REMOVE]: () => removeCaptchaKey(),
+  [MSG.CAPTCHA_SOLVE]: (p, sender) => solveCaptcha(p, sender),
+  [MSG.COMPS_OPEN]: (p, sender) => openComps(p, sender),
 };

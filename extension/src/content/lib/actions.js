@@ -1,5 +1,8 @@
 // The ONLY module allowed to click or dispatch events on marketplace elements (lint-enforced).
 // Only the queue runner imports it, so every marketplace action passes the pacing engine (PACE-01).
+import { CAPTCHA_RESPONSE } from '../../selectors/common.js';
+import { resolveAll } from '../../selectors/registry.js';
+import { CAPTCHA_TOKEN_TAG } from './captcha-bridge.js';
 
 /**
  * Human-like click: bring into view, then mousedown, mouseup, click (PACE-12).
@@ -33,4 +36,19 @@ export function setNativeInputValue(el, value) {
   el.dispatchEvent(new Ev('input', { bubbles: true }));
   el.dispatchEvent(new Ev('change', { bubbles: true }));
   el.dispatchEvent(new Ev('blur', { bubbles: true }));
+}
+
+/**
+ * Hand a 2Captcha token to the page (PACE-07): write it into every reCAPTCHA response field, then ask the
+ * MAIN-world bridge to call the page's own reCAPTCHA callback.
+ * @param {string} token
+ * @param {Document} [doc]
+ * @returns {number} response fields written
+ */
+export function injectCaptchaToken(token, doc = document) {
+  const fields = /** @type {HTMLTextAreaElement[]} */ (resolveAll(CAPTCHA_RESPONSE, doc));
+  for (const el of fields) setNativeInputValue(el, token);
+  const view = doc.defaultView ?? window;
+  view.postMessage({ tag: CAPTCHA_TOKEN_TAG, token }, view.location.origin);
+  return fields.length;
 }

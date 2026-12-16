@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fixture: Poshmark edit listing (synthetic)</title>
+  </head>
+  <body>
+    <!-- SYNTHETIC fixture shaped like the client's mock harness edit page. Title and description are
+         framework-controlled: writing .value alone does not change the saved state (React behaviour). -->
+    <main id="content">
+      <form data-testid="listing-edit-form" id="edit-form" novalidate>
+        <h1>Edit listing</h1>
+        <label>Title <input type="text" name="title" maxlength="80" value="Madewell Denim Jacket" /></label>
+        <label>Description <textarea name="description">Classic medium wash jean jacket. Worn twice, no flaws.</textarea></label>
+        <label>Brand <input type="text" name="brand" value="Madewell" /></label>
+        <label>Size <input type="text" name="size" value="M" /></label>
+        <label>Price <input type="text" name="price" value="48" /></label>
+        <button type="submit" data-testid="save-listing">Save listing</button>
+      </form>
+    </main>
+    <script>
+      (() => {
+        const fx = (window.__fx = { state: {}, saved: null });
+        const form = document.getElementById('edit-form');
+        for (const name of ['title', 'description']) {
+          const el = form.elements.namedItem(name);
+          const proto = Object.getPrototypeOf(el);
+          const native = Object.getOwnPropertyDescriptor(proto, 'value');
+          fx.state[name] = native.get.call(el);
+          // Like React: a direct .value write is ignored; the input event updates the component state.
+          Object.defineProperty(el, 'value', { configurable: true, get: () => fx.state[name], set: () => {} });
+          el.addEventListener('input', () => {
+            fx.state[name] = native.get.call(el);
+          });
+        }
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          fx.saved = { ...fx.state };
+        });
+      })();
+    </script>
+  </body>
+</html>

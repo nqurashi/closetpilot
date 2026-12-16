@@ -2,7 +2,7 @@
 // Pacing, micro-breaks, daily cap, CAPTCHA pause, rate-limit circuit breaker, missing-selector pause and Stop
 // are implemented once here. Engines only describe what to do per item, using the gated `ctx` helpers.
 import { resolveAll } from '../../selectors/registry.js';
-import { humanClick, setNativeInputValue } from './actions.js';
+import { humanClick, injectCaptchaToken, setNativeInputValue } from './actions.js';
 import { waitForGone, waitForSelector } from './dom.js';
 import { Emitter } from './emitter.js';
 import {
@@ -229,6 +229,17 @@ export class QueueRunner extends Emitter {
     const w = this.resumeWaiter;
     this.resumeWaiter = null;
     w?.();
+  }
+
+  /**
+   * Hand a 2Captcha token to the page while this run is paused for a CAPTCHA (PACE-07). Not an action of the
+   * run itself: it answers the challenge that paused it. Returns the number of response fields written.
+   * @param {string} token
+   * @returns {number}
+   */
+  submitCaptchaToken(token) {
+    if (this.pauseReason !== 'captcha' || typeof token !== 'string' || !token) return 0;
+    return injectCaptchaToken(token);
   }
 
   /**

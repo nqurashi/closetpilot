@@ -23,6 +23,24 @@ export const MSG = Object.freeze({
   LICENSE_RESET_DEVICES: 'CP_LICENSE_RESET_DEVICES',
   /** content -> background: use the free tier's daily CSV backup (Pro: unlimited). Reply `{ allowed, plan }`. */
   CSV_CONSUME: 'CP_CSV_CONSUME',
+  /** content -> background: BYOK status for display (no keys). Reply {@link import('../background/byok.js').AiView}. */
+  AI_SETTINGS_GET: 'CP_AI_SETTINGS_GET',
+  /** content -> background: choose the AI provider. Payload `{ provider }`. Reply {@link AiResult}. */
+  AI_PROVIDER_SET: 'CP_AI_PROVIDER_SET',
+  /** content -> background: save a key and run the 1-token test (Save & Verify). Payload `{ provider, key }`. Reply {@link AiResult}. */
+  AI_KEY_SAVE: 'CP_AI_KEY_SAVE',
+  /** content -> background: delete a provider key. Payload `{ provider }`. Reply {@link AiResult}. */
+  AI_KEY_REMOVE: 'CP_AI_KEY_REMOVE',
+  /** content -> background: optimise a listing. Payload `{ title, brand, description, ... }`. Reply `{ ok, title, description, message }`. */
+  AI_OPTIMIZE: 'CP_AI_OPTIMIZE',
+  /** content -> background: save the 2Captcha key and check the balance. Payload `{ key }`. Reply {@link AiResult}. */
+  CAPTCHA_KEY_SAVE: 'CP_CAPTCHA_KEY_SAVE',
+  /** content -> background: delete the 2Captcha key. Reply {@link AiResult}. */
+  CAPTCHA_KEY_REMOVE: 'CP_CAPTCHA_KEY_REMOVE',
+  /** content -> background: solve the reCAPTCHA on the sender's page. Payload `{ sitekey }`. Reply `{ ok, token, message }`. */
+  CAPTCHA_SOLVE: 'CP_CAPTCHA_SOLVE',
+  /** content -> background: open eBay sold comps for a title in a background tab. Payload `{ title }`. */
+  COMPS_OPEN: 'CP_COMPS_OPEN',
 });
 
 /** Messages the service worker must handle. A unit test checks each has a handler. */
@@ -37,6 +55,15 @@ export const TO_BACKGROUND = Object.freeze([
   MSG.LICENSE_DEACTIVATE,
   MSG.LICENSE_RESET_DEVICES,
   MSG.CSV_CONSUME,
+  MSG.AI_SETTINGS_GET,
+  MSG.AI_PROVIDER_SET,
+  MSG.AI_KEY_SAVE,
+  MSG.AI_KEY_REMOVE,
+  MSG.AI_OPTIMIZE,
+  MSG.CAPTCHA_KEY_SAVE,
+  MSG.CAPTCHA_KEY_REMOVE,
+  MSG.CAPTCHA_SOLVE,
+  MSG.COMPS_OPEN,
 ]);
 
 /** Messages content scripts must handle. */
@@ -49,4 +76,5 @@ export const TO_CONTENT = Object.freeze([MSG.TOGGLE_SIDEBAR]);
  *   devicesUsed: number, deviceLimit: number, checkedAt: number, notice: string,
  * }} LicenseView
  * @typedef {{ ok: boolean, reason: string, message: string, view: LicenseView }} LicenseResult
+ * @typedef {{ ok: boolean, message: string, view: import('../background/byok.js').AiView }} AiResult
  */

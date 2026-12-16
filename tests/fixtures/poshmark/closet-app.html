@@ -19,7 +19,8 @@
       SYNTHETIC interactive closet for e2e (written for this repo, not copied from any site or harness).
       Behaviour like Poshmark: lazy-loaded tiles, share modal (followers, party while one is live), a shared
       listing moves to the top, Offer to Likers from the tile menu, CAPTCHA, "slow down" notice.
-      Query options: n (listings, default 6), party=1, captchaAfter=N, breakShare=1, slowdown=1.
+      Query options: n (listings, default 6), party=1, captchaAfter=N, breakShare=1, slowdown=1,
+      recaptcha=1 (the CAPTCHA carries a reCAPTCHA site key and response field; a FAKE_TOKEN answer solves it).
       Everything the page "did" is recorded on window.__fx for assertions.
     -->
     <h1>Closet of qa_closet</h1>
@@ -37,7 +38,9 @@
           captchaAfter: Number(q.get('captchaAfter') || 0),
           breakShare: q.get('breakShare') === '1',
           slowdown: q.get('slowdown') === '1',
+          recaptcha: q.get('recaptcha') === '1',
           captchaShown: 0,
+          captchaToken: '',
         });
         // Listing 1 is the QA "Item A" ($50, 1 liker), listing 2 is "Item B" ($12, 1 liker), listing 3 has no likers.
         const items = [];
@@ -145,6 +148,22 @@
             solve.textContent = 'I am human';
             solve.addEventListener('click', close);
             box.append('Please verify you are human', solve);
+            if (fx.recaptcha) {
+              const widget = document.createElement('div');
+              widget.className = 'g-recaptcha';
+              widget.setAttribute('data-sitekey', '6LcFIXTUREsitekey0001');
+              const answer = document.createElement('textarea');
+              answer.name = 'g-recaptcha-response';
+              answer.style.display = 'none';
+              box.append(widget, answer);
+              const timer = setInterval(() => {
+                if (!answer.value) return;
+                clearInterval(timer);
+                if (!answer.value.startsWith('FAKE_TOKEN')) return;
+                fx.captchaToken = answer.value;
+                close();
+              }, 300);
+            }
           });
           w.id = 'fx-captcha-wrap';
         }

@@ -365,6 +365,13 @@ export async function mountSidebar(runtime, opts = {}) {
     runtime.bus.on('circuit', renderCircuit),
     runtime.queue.on('state', renderQueue),
     runtime.queue.on('status', (st) => setText(statusLine, st.text)),
+    // Another part of the extension (e.g. the in-page AI buttons) asks to show a tab.
+    runtime.bus.on('navigate', (n) => {
+      host.style.setProperty('display', 'block', 'important');
+      if (minimized) setMinimized(false);
+      if (TABS.some((t) => t.id === n.tab)) selectTab(/** @type {TabId} */ (n.tab), false);
+      if (n.focus) /** @type {HTMLElement | null} */ (shadow.getElementById(n.focus))?.focus();
+    }),
   ];
 
   // Initial state

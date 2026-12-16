@@ -32,11 +32,23 @@ Set `CP_WORKER_ORIGIN=https://<exact worker host>` for `build` and `audit:cws` o
 3. Load unpacked, select `dist/closetpilot-extension`.
 4. Open a Poshmark closet page: the ClosetPilot sidebar appears on the right. The toolbar icon toggles it.
 
+Microsoft Edge uses the same package: load it unpacked from `edge://extensions` (Developer mode) and run the same steps.
+
+## AI optimizer and sold comps (bring your own key)
+1. Sidebar, tab **BYOK & Key**: pick Google Gemini (free key, no card), OpenAI or Anthropic, paste your key, press **Save & Verify**. The key is checked with a 1-token request and shows "Verified & Ready".
+2. Open a Poshmark listing or its Edit listing page. Press **Optimize with AI** (on the page or in the **AI** tab). Edit the suggested title (max 80 characters) and description if you like.
+3. On the Edit listing page press **Apply to Listing Form**, check the form, then press Poshmark's own Save. ClosetPilot never saves for you. On a listing page use **Copy Title** / **Copy Description**.
+4. **Check eBay Sold Comps** opens eBay sold listings for the title in a new tab.
+5. Optional: a 2Captcha key (same tab) lets a paused run solve a reCAPTCHA by itself. Without it you solve it by hand and the run resumes.
+
+Keys stay in `chrome.storage.local` and go only to their own provider from the service worker. See [docs/PRIVACY.md](docs/PRIVACY.md).
+
 ## Try it on the mock marketplaces (no real account)
 1. In the client's mock harness folder: `node server.js` (Poshmark mock on `http://poshmark.mock:8080`).
 2. Here: `pnpm build:harness` (add `CP_HARNESS_PACE=0.1` for 10x faster waits during a quick look; keep 1 to check real pacing).
 3. Start Chrome with the harness launcher and this build: `./scripts/launch-chrome.sh /absolute/path/to/dist/harness-extension` (it maps `*.mock` to 127.0.0.1).
 4. Open `http://poshmark.mock:8080/closet/mockcloset`, accept the safety notice, use the Automate tab. The MOCK panel (bottom left) injects CAPTCHAs, rate limits and broken selectors.
+5. AI and 2Captcha: the harness build sends provider calls to the harness mock API (`http://api.mock:8787`) instead of the real providers. Any key of 10 or more characters works; a key containing `bad` is rejected, one containing `zero` reports no credit. Try it on `http://poshmark.mock:8080/listing/pm-001/edit`.
 
 ## Layout
 ```
@@ -46,9 +58,9 @@ extension/
     background/        service worker entry (dist: background.js)
     content/           content entries: marketplace-helpers, poshmark-engine, sidebar (+ sidebar.css), net-monitor (MAIN world)
       lib/             runtime, queue runner, pacing, waits, CAPTCHA watcher, CSV, action helpers
-      poshmark/        closet reading (lazy load, scrape) and queue jobs (share, party, Offer to Likers)
+      poshmark/        closet reading (lazy load, scrape), queue jobs (share, party, Offer to Likers, AI apply), listing scraper, in-page listing buttons
       sidebar/         Shadow DOM sidebar UI, Poshmark tools, Visual Closet Sorter, sharing settings
-    utils/             content entries: byok-client, license-client
+    utils/             content entries: byok-client (AI settings, AI tab, CAPTCHA key), license-client
     shared/            messages.js, storage-keys.js, messaging.js, logger.js
     selectors/         marketplace selectors (the only place selectors live)
     config/            fees and provider config
@@ -56,7 +68,7 @@ extension/
 worker/                Cloudflare licensing Worker
 scripts/               build, audit, icon generator
 tests/                 unit tests, e2e specs, fixture pages
-docs/                  architecture, rules, selectors, tasks, deployment
+docs/                  architecture, rules, selectors, tasks, deployment, privacy, store listing
 ```
 
-More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RULES.md](docs/RULES.md), [docs/SELECTORS.md](docs/SELECTORS.md), [docs/TASKS.md](docs/TASKS.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RULES.md](docs/RULES.md), [docs/SELECTORS.md](docs/SELECTORS.md), [docs/TASKS.md](docs/TASKS.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/PRIVACY.md](docs/PRIVACY.md), [docs/STORE.md](docs/STORE.md).
