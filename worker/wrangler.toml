@@ -1,0 +1,15 @@
+# ClosetPilot licensing Worker. Deploy: pnpm --filter worker deploy (see docs/DEPLOYMENT.md).
+name = "closetpilot-license-worker"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+# No usage data from the Wrangler CLI either.
+send_metrics = false
+
+[[kv_namespaces]]
+binding = "LICENSE_KV"
+# TODO(owner): create with `npx wrangler kv namespace create LICENSE_KV` on the owner's Cloudflare account (Q9)
+# and paste the returned id here.
+id = "00000000000000000000000000000000"
+
+# Secret, never committed: npx wrangler secret put WEBHOOK_SECRET_TOKEN
