@@ -7,7 +7,7 @@ Each rule below is enforced by a check. If you need to break one, the check must
 | 100% client side. No analytics, telemetry, remote code, `eval`, `new Function`, string timers, remote `<script>`, `importScripts` | ESLint (`no-eval`, `no-implied-eval`, `no-new-func`), `audit:cws` code scan |
 | Permissions only `storage`, `alarms`, `activeTab` (v1) plus `tabs` (v2). Anything else needs owner approval first | `audit:cws` permission allowlist |
 | Host permissions are exact https origins on an allowlist; the licensing Worker host is pinned (never `*.workers.dev`); no `<all_urls>`, no `cookies` | `audit:cws` host allowlist, build rejects a wildcard `CP_WORKER_ORIGIN` |
-| BYOK keys stay in `chrome.storage.local`, go only to their own provider from the service worker, are never logged and never rendered into the page | `no-console` outside `shared/logger.js`; key-literal scan; unit tests on provider clients and Worker payloads (M2, M4) |
+| BYOK keys stay in `chrome.storage.local`, go only to their own provider from the service worker, are never logged and never rendered into the page | `no-console` outside `shared/logger.js`; key-literal scan; unit test that license calls send only `license_key` and `device_id` (M2); provider client tests (M4) |
 | Never set `innerHTML` / `outerHTML` / `insertAdjacentHTML`; use `textContent` and DOM nodes | ESLint `no-restricted-properties` |
 | Storage access only through `shared/storage.js`, keys only from `shared/storage-keys.js` | ESLint: `chrome.storage` allowed only in `shared/storage.js` |
 | Messaging only through `shared/messaging.js`, names only from `shared/messages.js` | ESLint: `sendMessage` / `onMessage` allowed only in `shared/messaging.js`; unit test that every background message has exactly one handler |
