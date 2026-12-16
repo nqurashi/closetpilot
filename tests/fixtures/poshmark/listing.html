@@ -5,10 +5,17 @@
     <title>Fixture: Poshmark listing (synthetic)</title>
   </head>
   <body>
-    <!-- SYNTHETIC fixture. Replace with captured markup once a test account is available (Q1). -->
+    <!-- SYNTHETIC fixture shaped like the client's mock harness listing page. Replace with captured markup once
+         a test account is available (Q1). -->
     <main id="content">
-      <h1 class="listing-title">Fixture Denim Jacket</h1>
       <a id="back-to-closet" href="/closet/fixture_user">Back to closet</a>
+      <div data-testid="listing-images"><img class="listing__image" src="/img/jacket-1.png" alt="Jacket" /></div>
+      <h1 class="listing__title" data-testid="listing-title">Madewell Denim Jacket</h1>
+      <div data-testid="listing-price">$48.00</div>
+      <p>Brand <b data-testid="listing-brand">Madewell</b></p>
+      <p>Size <b data-testid="listing-size">M</b></p>
+      <p data-testid="listing-description">Classic medium wash jean jacket. Worn twice, no flaws.</p>
+      <a href="./edit" data-testid="edit-listing-link">Edit listing</a>
     </main>
   </body>
 </html>

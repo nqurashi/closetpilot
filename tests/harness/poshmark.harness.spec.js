@@ -1,54 +1,16 @@
 // Our harness build against the client's Poshmark mock (closet of 24 lazy tiles, share modal, OTL, CAPTCHA,
 // "slow down" limiter). Pacing is 20x faster than real (same code path), so the mock limiter is switched off
 // except in the rate-limit test.
-import { test as base, chromium, expect } from '@playwright/test';
-import { HARNESS_E2E_OUT } from './global-setup.js';
-
-const CLOSET = 'http://poshmark.mock:8080/closet/mockcloset';
-
-/** @type {import('@playwright/test').TestType<any, any>} */
-const test = /** @type {any} */ (base).extend({
-  // eslint-disable-next-line no-empty-pattern
-  context: async ({}, use) => {
-    const context = await chromium.launchPersistentContext('', {
-      channel: 'chromium',
-      args: [
-        `--disable-extensions-except=${HARNESS_E2E_OUT}`,
-        `--load-extension=${HARNESS_E2E_OUT}`,
-        // Only the mock hosts resolve (to this machine); every other host fails, so nothing reaches a live site.
-        '--host-resolver-rules=MAP poshmark.mock 127.0.0.1, MAP images.mock 127.0.0.1, MAP api.mock 127.0.0.1, MAP * ~NOTFOUND',
-      ],
-    });
-    await use(context);
-    await context.close();
-  },
-  serviceWorker: async ({ context }, use) => {
-    await use(context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker')));
-  },
-});
+import { expect, mockDb, openMock, sb, test } from './harness-fixtures.js';
 
 test.skip(!process.env.CP_HARNESS_DIR, 'Set CP_HARNESS_DIR to the mock harness folder to run this suite');
-
-/** @param {import('@playwright/test').Page} page */
-const sb = (page) => page.locator('#cp-sidebar-root');
-/** @param {import('@playwright/test').Page} page */
-const mockDb = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('pm_db_v1') || '{}'));
 
 /**
  * @param {any} context @param {any} sw @param {Record<string, unknown>} faults
  * @returns {Promise<import('@playwright/test').Page>}
  */
 async function open(context, sw, faults) {
-  await sw.evaluate(() => chrome.storage.local.set({ cp_risk_ack: Date.now() }));
-  const page = await context.newPage();
-  await page.addInitScript((f) => {
-    if (!sessionStorage.getItem('cp-harness-init')) {
-      sessionStorage.setItem('cp-harness-init', '1');
-      Object.keys(localStorage).forEach((k) => localStorage.removeItem(k));
-      localStorage.setItem('mock_faults', JSON.stringify({ rateMode: 'off', captchaAfter: 0, realisticReorder: true, ...f }));
-    }
-  }, faults);
-  await page.goto(CLOSET);
+  const page = await openMock(context, sw, faults);
   await expect(sb(page).getByRole('button', { name: 'Start Self-Share' })).toBeEnabled({ timeout: 15_000 });
   return page;
 }
@@ -73,6 +35,8 @@ test('P1-PM-04 on the mock: CAPTCHA after 3 shares pauses, solving resumes', asy
   await expect(sb(page).getByRole('alert').filter({ hasText: 'CAPTCHA Detected - Solve to Resume' })).toBeVisible({ timeout: 60_000 });
   await page.locator('#mock-solve-btn').click();
   await expect(sb(page).getByRole('alert').filter({ hasText: 'CAPTCHA Detected' })).toBeHidden({ timeout: 10_000 });
+  // Solved quickly: the blocked share is retried and sharing goes on.
+  await expect.poll(async () => (await mockDb(page)).totalShares, { timeout: 60_000 }).toBeGreaterThan(3);
   await sb(page).getByRole('button', { name: 'Stop' }).click();
   await status(page, 'Stopped by you.');
 });

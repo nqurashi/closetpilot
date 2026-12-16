@@ -7,6 +7,7 @@ import { E2E_OUT as EXT_OUT, E2E_WORKER_ORIGIN, ROOT } from '../../scripts/lib/p
 import worker from '../../worker/src/index.js';
 import { MemoryKV } from '../../worker/test/memory-kv.js';
 import { QA_RECORDS } from '../../worker/scripts/seed.mjs';
+import { fakeProviderResponse } from '../helpers/fake-providers.js';
 
 const LICENSE_HOST = new URL(E2E_WORKER_ORIGIN).hostname;
 
@@ -28,6 +29,7 @@ const ROUTES = {
   poshmark: [
     [/^\/closet\/qa_closet\/?$/, 'closet-app.html'],
     [/^\/closet\/[^/]+/, 'closet.html'],
+    [/^\/listing\/[^/]+\/edit\/?$/, 'edit.html'],
     [/^\/listing\//, 'listing.html'],
   ],
   other: [[/.*/, 'page.html']],
@@ -51,6 +53,7 @@ export function fixtureFor(url) {
  *     extensionId: string,
  *     licenseKV: MemoryKV,
  *     licenseCalls: Array<{ path: string, body: string }>,
+ *     netLog: Array<{ url: string, headers: Record<string, string>, body: string }>,
  *   },
  *   import('@playwright/test').PlaywrightWorkerArgs & import('@playwright/test').PlaywrightWorkerOptions
  * >}
@@ -66,7 +69,12 @@ export const test = base.extend({
   licenseCalls: async ({}, use) => {
     await use([]);
   },
-  context: async ({ licenseKV, licenseCalls }, use) => {
+  /** Every request the browser (pages and service worker) made, with headers and body (key-privacy checks). */
+  // eslint-disable-next-line no-empty-pattern
+  netLog: async ({}, use) => {
+    await use([]);
+  },
+  context: async ({ licenseKV, licenseCalls, netLog }, use) => {
     if (!existsSync(path.join(EXT_OUT, 'manifest.json'))) throw new Error('Build missing: run pnpm build');
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
@@ -80,6 +88,20 @@ export const test = base.extend({
     });
     await context.route('**/*', async (route) => {
       const url = new URL(route.request().url());
+      const headers = await route.request().allHeaders();
+      const postData = route.request().postData() ?? '';
+      netLog.push({ url: url.href, headers, body: postData });
+      // AI providers and 2Captcha: fake answers with the real response shapes (tests/helpers/fake-providers.js).
+      const fake = fakeProviderResponse({ url: url.href, headers, body: postData });
+      if (fake) {
+        await route.fulfill({
+          status: fake.status,
+          contentType: 'application/json',
+          headers: { 'access-control-allow-origin': '*' },
+          body: JSON.stringify(fake.body),
+        });
+        return;
+      }
       // The licensing Worker host is served by the real Worker code with the QA keys (in-memory KV).
       if (url.hostname === LICENSE_HOST) {
         const req = route.request();
