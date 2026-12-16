@@ -135,16 +135,24 @@ export function createRuntime(config) {
   });
 
   // Rate limits: 429 always trips the breaker; 403 only while automation runs (403 is common on normal pages).
+  /**
+   * Trip the shared circuit breaker (all tabs, 15 minutes) and halt this tab's run.
+   * @param {number} status
+   * @param {string} host
+   * @param {string} [why] log text
+   * @returns {Promise<{ until: number, status: number } | null>}
+   */
+  async function reportRateLimit(status, host, why) {
+    const r = await sendToBackground(MSG.CIRCUIT_TRIP, { status, host }).catch(() => null);
+    if (!r?.ok) return null;
+    queue.tripCircuit(r.data);
+    log(`${why ?? `HTTP ${status} from ${host}`}: halted for a 15 minute cooldown`, 'error');
+    return r.data;
+  }
+
   const stopNet = listenNetStatus((status, host) => {
     if (status === 403 && !queue.running) return;
-    sendToBackground(MSG.CIRCUIT_TRIP, { status, host })
-      .then((r) => {
-        if (r?.ok) {
-          queue.tripCircuit(r.data);
-          log(`HTTP ${status} from ${host}: halted for a 15 minute cooldown`, 'error');
-        }
-      })
-      .catch(() => {});
+    void reportRateLimit(status, host);
   });
 
   const stopStorage = store.onChange([KEYS.CIRCUIT, KEYS.USAGE, KEYS.LICENSE, KEYS.DAILY_CAP], (c) => {
@@ -173,6 +181,7 @@ export function createRuntime(config) {
     setAlert,
     clearAlert,
     captchaActive: () => captchaActive,
+    reportRateLimit,
     refreshUsage,
     circuit: () => store.get(KEYS.CIRCUIT),
     pageType: () => config.pageType(location),
