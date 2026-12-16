@@ -9,6 +9,7 @@ One branch per milestone (`milestone/mN-name`), merged into `main` when every ch
 | M2 Licensing and freemium | `milestone/m2-licensing` | Worker endpoints + tests, activation client, entitlements, free tier limits | Done |
 | M3 Poshmark engine | `milestone/m3-poshmark` | Share, party share, Offer to Likers with floor, closet sorter, CSV backup, scheduled sharing | Done |
 | M4 BYOK AI, comps, v1.0.0 | `milestone/m4-ai-release` | Settings, key verify, 2Captcha, AI optimizer, sold comps, v1.0.0 release | Done |
+| M4b Release hardening | `milestone/m4b-hardening` | Diagnostics Copy report, release workflow, CI actions on Node 24, v1.0.1 | Done |
 | M5 Router and Mercari | `milestone/m5-mercari` | v2.0.0 manifest, hostname router, Mercari offers, promote, smart relist | Todo |
 | M6 eBay Seller Hub | `milestone/m6-ebay` | Watcher offers, stale listings, End & Sell Similar | Todo |
 | M7 Cross-listing, v2.0.0 | `milestone/m7-crosslist-release` | Cross-list in 6 directions, image proxy, v2.0.0 release | Todo |

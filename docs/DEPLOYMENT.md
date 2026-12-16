@@ -37,6 +37,6 @@ TODO(owner): the checkout provider (and its signature format, if it does not sup
 1. `CP_WORKER_ORIGIN=https://<exact host> pnpm build`
 2. `CP_WORKER_ORIGIN=https://<exact host> pnpm audit:cws`
 3. Upload `dist/closetpilot-v<version>.zip` to the Chrome Web Store dashboard (owner's developer account). Listing text, permission justifications and data disclosures: [STORE.md](STORE.md). Privacy policy: [PRIVACY.md](PRIVACY.md) (host it at a public URL).
-4. Tag the release in git: `git tag v<version>`.
+4. Tag the release: `git tag v<version> && git push origin v<version>`. The **Release** workflow (`.github/workflows/release.yml`) then runs every check (lint, typecheck, unit, build, `audit:cws`, e2e), confirms the tag matches the manifest version and attaches `closetpilot-v<version>.zip` to a GitHub Release. Set the repository variable `CP_WORKER_ORIGIN` (Settings > Secrets and variables > Actions > Variables) to the exact Worker origin first; without it the release is marked as a pre-release because license activation cannot work. To rebuild an existing tag, run the workflow by hand (Actions > Release > Run workflow) with the tag; `dry_run` (on by default) builds and uploads the zip as a workflow artifact without creating a release.
 
 The release build always calls the real provider hosts (`__CP_API_BASE__` is empty). Only `pnpm build:harness` points them at the harness mock API, and a release zip with the harness flag is refused.

@@ -16,7 +16,7 @@ closetTile: {
 
 ## When a selector breaks
 1. The running action pauses and the sidebar shows "Page element not found" with the selector name. Nothing crashes and nothing else is clicked.
-2. Open the sidebar, tab **BYOK & Key**, **Diagnostics > Check page elements** on the affected page. Missing elements are listed by name.
+2. Open the sidebar, tab **BYOK & Key**, **Diagnostics > Check page elements** on the affected page. Missing elements are listed by name. **Copy report** puts a plain-text version on the clipboard for a support message: the results plus the page's `data-testid`, `data-et-name` and `name` attribute values (long ids folded to `*`), which is usually enough to write the new selector without seeing the page. It never contains page text, field values or keys.
 3. In Chrome DevTools, find the element and write a stable selector (prefer `data-*` attributes over generated class names).
 4. Put the new selector in `primary` (keep the old one as a fallback if it may come back), set `verified` to today's date.
 5. `pnpm test && pnpm build`, reload the extension, run Diagnostics again, then press **Resume**.

@@ -22,6 +22,8 @@ Chrome MV3 extension for resellers: closet sharing, bulk offers with a net-profi
 | `pnpm --filter worker dev` | Run the licensing Worker locally (`seed:local` loads QA keys) |
 | `pnpm --filter worker deploy` | Deploy the Worker (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)) |
 
+CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit, build, `audit:cws` and e2e on every push and PR. Pushing a `v*` tag runs `.github/workflows/release.yml`, which attaches the store zip to a GitHub Release (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+
 Before every commit: `pnpm lint && pnpm typecheck && pnpm test && pnpm build`. Before every PR also `pnpm e2e && pnpm audit:cws`.
 
 Set `CP_WORKER_ORIGIN=https://<exact worker host>` for `build` and `audit:cws` once the licensing Worker is deployed. Wildcard hosts are rejected.

@@ -2,7 +2,7 @@
 // Permissions and hosts are checked by scripts/audit-cws.mjs (see docs/RULES.md).
 
 export const NAME = 'ClosetPilot - Reseller Automation & AI Suite';
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 
 export const POSHMARK_ORIGINS = ['https://poshmark.com', 'https://poshmark.ca', 'https://poshmark.com.au'];
 

@@ -3,6 +3,8 @@
 import * as store from '../../shared/storage.js';
 import { FREE_DAILY_LIMIT, KEYS } from '../../shared/storage-keys.js';
 import { formatCountdown } from '../../shared/time.js';
+import { formatDiagReport } from '../lib/diag-report.js';
+import { copyText } from './clipboard.js';
 import { h, setText } from './h.js';
 import { SIDEBAR_CSS } from './styles.js';
 
@@ -201,20 +203,39 @@ export async function mountSidebar(runtime, opts = {}) {
     attrs: { type: 'button' },
     on: { click: () => runDiagnostics() },
   });
+  const reportBtn = h('button', {
+    class: 'cp-btn cp-btn-outline',
+    id: 'cp-diag-copy',
+    text: 'Copy report',
+    attrs: { type: 'button' },
+    on: { click: () => copyReport() },
+  });
+  const reportBox = /** @type {HTMLTextAreaElement} */ (
+    h('textarea', {
+      class: 'cp-textarea cp-hidden',
+      id: 'cp-diag-report',
+      attrs: { readonly: '', rows: '8', 'aria-label': 'Diagnostics report' },
+    })
+  );
   panels.settings.append(
     featureSlots.settings,
     h('h3', { class: 'cp-section-title', text: 'Diagnostics' }),
-    h('p', { class: 'cp-help-text', text: 'Checks that ClosetPilot can find the page elements it needs here. Use it if an action stops with "page element not found".' }),
-    diagBtn,
+    h('p', {
+      class: 'cp-help-text',
+      text: 'Checks that ClosetPilot can find the page elements it needs here. Use it if an action stops with "page element not found". Copy report gives a text you can paste to support: it lists element names and page structure only, never your listings, messages or keys.',
+    }),
+    h('div', { class: 'cp-row' }, [diagBtn, reportBtn]),
     diagInfo,
     diagList,
+    reportBox,
   );
 
+  /** @returns {ReturnType<typeof runtime.diagnostics>} */
   function runDiagnostics() {
     const results = runtime.diagnostics();
     const page = runtime.pageType();
     diagList.replaceChildren(
-      ...results.map((r) =>
+      ...results.map((/** @type {any} */ r) =>
         h('li', {}, [
           h('span', { text: r.name }),
           h('span', {}, [
@@ -225,12 +246,35 @@ export async function mountSidebar(runtime, opts = {}) {
         ]),
       ),
     );
-    const missing = results.filter((r) => !r.found).length;
+    const missing = results.filter((/** @type {any} */ r) => !r.found).length;
     setText(
       diagInfo,
       results.length === 0
         ? `Page type "${page}": nothing to check on this page.`
         : `Page type "${page}": ${results.length - missing} of ${results.length} elements found.`,
+    );
+    return results;
+  }
+
+  async function copyReport() {
+    const results = runDiagnostics();
+    const summary = diagInfo.textContent ?? '';
+    reportBox.value = formatDiagReport({
+      version: globalThis.chrome?.runtime?.getManifest?.().version ?? 'unknown',
+      now: new Date(),
+      host: location.host,
+      path: location.pathname,
+      page: runtime.pageType(),
+      results,
+      hints: runtime.pageHints?.() ?? [],
+    });
+    reportBox.classList.remove('cp-hidden');
+    const ok = await copyText(reportBox.value, reportBox);
+    setText(
+      diagInfo,
+      ok
+        ? `${summary} Report copied: paste it into your message.`
+        : `${summary} Copy did not work: select the report below and copy it.`,
     );
   }
 
