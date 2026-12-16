@@ -257,3 +257,22 @@ test('PACE-04 / PACE-13: Pro cap setting and a scheduled run that opens the clos
   const alarm = await serviceWorker.evaluate(() => chrome.alarms.get('cp_schedule_0'));
   expect(alarm?.scheduledTime).toBeGreaterThan(Date.now() + 60_000);
 });
+
+test('UI-03: hiding and showing the sidebar during a run keeps the run going', async ({ context, serviceWorker }) => {
+  await prepare(serviceWorker);
+  const page = await context.newPage();
+  await openApp(page, '?n=12');
+  const toggle = () =>
+    serviceWorker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ url: 'https://poshmark.com/*' });
+      await chrome.tabs.sendMessage(/** @type {number} */ (tab.id), { type: 'CP_TOGGLE_SIDEBAR', payload: {} });
+    });
+  await sb(page).getByRole('button', { name: 'Start Self-Share' }).click();
+  await expect.poll(async () => (await fx(page)).shares.length, { timeout: 30_000 }).toBeGreaterThan(1);
+  await toggle();
+  await expect(sb(page)).toBeHidden();
+  const during = (await fx(page)).shares.length;
+  await expect.poll(async () => (await fx(page)).shares.length, { timeout: 30_000 }).toBeGreaterThan(during);
+  await toggle();
+  await status(page, 'Self-Share (reverse order): finished. 12 done, 0 skipped.');
+});
