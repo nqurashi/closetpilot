@@ -6,13 +6,20 @@ import { MSG, onMessages, sendToTab } from '../shared/messaging.js';
 import { migrate } from '../shared/storage.js';
 import { clearIfExpired } from './circuit.js';
 import { handlers } from './handlers.js';
+import { ensureReverify, reverify } from './license.js';
 import { onMidnight, scheduleMidnight } from './usage.js';
 
 onMessages(handlers);
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   const task =
-    alarm.name === ALARMS.MIDNIGHT_RESET ? onMidnight() : alarm.name === ALARMS.CIRCUIT_END ? clearIfExpired() : null;
+    alarm.name === ALARMS.MIDNIGHT_RESET
+      ? onMidnight()
+      : alarm.name === ALARMS.CIRCUIT_END
+        ? clearIfExpired()
+        : alarm.name === ALARMS.LICENSE_REVERIFY
+          ? reverify()
+          : null;
   task?.catch((e) => logError('alarm failed', alarm.name, e instanceof Error ? e.message : e));
 });
 
@@ -28,6 +35,7 @@ async function boot() {
   await migrate();
   await scheduleMidnight();
   await clearIfExpired();
+  await ensureReverify();
 }
 
 chrome.runtime.onInstalled.addListener(() => {

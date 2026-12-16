@@ -3,6 +3,8 @@ import { MSG } from '../shared/messages.js';
 import { trip } from './circuit.js';
 import { setCaptchaBadge } from './badge.js';
 import { consume, getUsage } from './usage.js';
+import { activate, deactivate, getView, resetDevices } from './license.js';
+import { consumeCsv } from './csv-quota.js';
 
 /** @type {Record<string, (payload: any, sender: chrome.runtime.MessageSender) => unknown>} */
 export const handlers = {
@@ -14,4 +16,9 @@ export const handlers = {
     await setCaptchaBadge(sender.tab?.id, Boolean(p.active));
     return { ok: true };
   },
+  [MSG.LICENSE_GET]: () => getView(),
+  [MSG.LICENSE_ACTIVATE]: (p) => activate(String(p.key ?? '')),
+  [MSG.LICENSE_DEACTIVATE]: () => deactivate(),
+  [MSG.LICENSE_RESET_DEVICES]: (p) => resetDevices(String(p.key ?? ''), String(p.email ?? '')),
+  [MSG.CSV_CONSUME]: () => consumeCsv(),
 };
