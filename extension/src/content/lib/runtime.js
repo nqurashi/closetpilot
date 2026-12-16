@@ -11,6 +11,25 @@ import { playChime } from './chime.js';
 import { Emitter } from './emitter.js';
 import { listenNetStatus } from './net-shared.js';
 import { QueueRunner } from './queue.js';
+import { PURCHASE_URL } from '../../config/product.js';
+import { FREE_DAILY_LIMIT } from '../../shared/storage-keys.js';
+
+/**
+ * At the free limit the cap alert becomes the upgrade prompt (LIC-04).
+ * @param {import('./queue.js').QueueAlert} a
+ * @returns {import('./queue.js').QueueAlert}
+ */
+export function decorateAlert(a) {
+  if (a.id !== 'cap' || a.plan !== 'free') return a;
+  return {
+    id: 'cap',
+    level: 'info',
+    title: 'Unlock Unlimited Pro (Lifetime Deal)',
+    text: `You have used all ${FREE_DAILY_LIMIT} free shares for today, so sharing paused. Free shares reset at midnight. A Lifetime Deal key unlocks up to 6,000 shares a day plus every Pro tool.`,
+    action: { label: 'Enter license key', tab: 'settings', focus: 'cp-license-key' },
+    ...(PURCHASE_URL ? { link: { label: 'Get Lifetime Deal', href: PURCHASE_URL } } : {}),
+  };
+}
 
 /**
  * @typedef {import('./queue.js').QueueAlert} Alert
@@ -51,8 +70,9 @@ export function createRuntime(config) {
   /** @type {Map<string, Alert>} */
   const alerts = new Map();
   const emitAlerts = () => bus.emit('alerts', [...alerts.values()]);
-  /** @param {Alert} a */
-  const setAlert = (a) => {
+  /** @param {Alert} raw */
+  const setAlert = (raw) => {
+    const a = decorateAlert(raw);
     alerts.set(a.id, a);
     emitAlerts();
   };

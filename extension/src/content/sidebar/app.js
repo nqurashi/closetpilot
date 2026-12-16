@@ -294,8 +294,32 @@ export async function mountSidebar(runtime, opts = {}) {
                 attrs: { type: 'button', 'aria-label': `Dismiss: ${a.title}` },
                 on: { click: () => runtime.clearAlert(a.id) },
               });
+        const actions = [];
+        if (a.action) {
+          const act = a.action;
+          actions.push(
+            h('button', {
+              class: 'cp-alert-btn',
+              text: act.label,
+              attrs: { type: 'button' },
+              on: {
+                click: () => {
+                  if (TABS.some((t) => t.id === act.tab)) selectTab(/** @type {TabId} */ (act.tab), false);
+                  if (act.focus) /** @type {HTMLElement | null} */ (shadow.getElementById(act.focus))?.focus();
+                },
+              },
+            }),
+          );
+        }
+        if (a.link && /^https:\/\//.test(a.link.href)) {
+          actions.push(h('a', { class: 'cp-alert-btn', text: a.link.label, attrs: { href: a.link.href, target: '_blank', rel: 'noopener noreferrer' } }));
+        }
         return h('div', { class: `cp-alert cp-alert-${a.level}`, attrs: { role: 'alert', 'data-alert-id': a.id } }, [
-          h('div', { class: 'cp-alert-body' }, [h('strong', { class: 'cp-alert-title', text: a.title }), h('span', { text: a.text })]),
+          h('div', { class: 'cp-alert-body' }, [
+            h('strong', { class: 'cp-alert-title', text: a.title }),
+            h('span', { text: a.text }),
+            actions.length ? h('div', { class: 'cp-alert-actions' }, actions) : null,
+          ]),
           close,
         ]);
       }),
