@@ -17,14 +17,11 @@ export const TEST_KEYS = Object.freeze({
 export const AI_HOSTS = ['generativelanguage.googleapis.com', 'api.openai.com', 'api.anthropic.com'];
 export const CAPTCHA_HOST = 'api.2captcha.com';
 
-/** @param {string} prompt */
+/** Read the labeled listing fields of the optimizer prompt. @param {string} prompt */
 function listingFrom(prompt) {
-  const line = prompt.split('\n').pop() ?? '{}';
-  try {
-    return JSON.parse(line);
-  } catch {
-    return {};
-  }
+  /** @param {string} label */
+  const field = (label) => new RegExp(`^${label}: (.*)$`, 'm').exec(prompt)?.[1]?.trim() ?? '';
+  return { brand: field('Brand'), title: field('Current Title'), size: field('Size') };
 }
 
 /** The optimised listing the fake model returns: deliberately over 80 characters to exercise the clamp. */

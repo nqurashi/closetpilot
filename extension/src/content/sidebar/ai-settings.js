@@ -84,7 +84,7 @@ export function aiSettingsSection(runtime) {
 
   /** @param {HTMLElement} badge @param {boolean} saved @param {boolean} verified */
   function setBadge(badge, saved, verified) {
-    badge.className = saved ? `cp-badge ${verified ? 'cp-badge-ok' : 'cp-badge-warn'}` : 'cp-hidden';
+    badge.className = saved ? `cp-pill ${verified ? 'cp-pill-ok' : 'cp-pill-warn'}` : 'cp-hidden';
     setText(badge, verified ? 'Verified & Ready' : 'Not verified');
   }
 
@@ -123,7 +123,7 @@ export function aiSettingsSection(runtime) {
     const sel = selected();
     if (sel) {
       setText(keyLabel, `${sel.label} API key`);
-      setText(keyLink, sel.recommended ? `Get a free ${sel.label} key` : `Get a ${sel.label} key`);
+      setText(keyLink, sel.recommended ? `Get a free ${sel.label} API key` : `Get your ${sel.label} API key`);
       keyLink.setAttribute('href', sel.keyUrl);
       keyInput.placeholder = sel.saved ? 'Key saved. Paste a new key to replace it.' : sel.keyHint;
       removeBtn.classList.toggle('cp-hidden', !sel.saved);

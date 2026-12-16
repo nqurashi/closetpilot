@@ -110,6 +110,8 @@ export function createRuntime(config) {
   // normal browsing, so nothing is shown.
   let captchaActive = false;
   let captchaAlerted = false;
+  /** When a CAPTCHA last appeared (ms), so a job can tell it was blocked even if it is already solved. */
+  let lastCaptchaAt = 0;
   let solveAttempt = 0;
   /** @param {string} [why] shown when auto-solve was tried and failed */
   const askUser = (why) => {
@@ -173,6 +175,7 @@ export function createRuntime(config) {
   };
   const stopCaptcha = watchCaptcha(CAPTCHA, (active) => {
     captchaActive = active;
+    if (active) lastCaptchaAt = Date.now();
     bus.emit('captcha', active);
     applyCaptcha();
   });
@@ -233,6 +236,7 @@ export function createRuntime(config) {
     setAlert,
     clearAlert,
     captchaActive: () => captchaActive,
+    lastCaptchaAt: () => lastCaptchaAt,
     reportRateLimit,
     refreshUsage,
     circuit: () => store.get(KEYS.CIRCUIT),

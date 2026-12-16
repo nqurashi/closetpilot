@@ -95,7 +95,7 @@ function fakeCtx() {
     }),
   };
 }
-const rt = { reportRateLimit: vi.fn(async () => null), captchaActive: () => false };
+const rt = { reportRateLimit: vi.fn(async () => null), captchaActive: () => false, lastCaptchaAt: () => 0 };
 
 describe('jobs', () => {
   it('reverse order shares the bottom listing first (PM-04)', () => {
@@ -143,7 +143,7 @@ describe('jobs', () => {
   it('a "slow down" notice trips the circuit breaker instead of waiting for the menu (PACE-09)', async () => {
     document.body.innerHTML = tileHtml(1);
     const report = vi.fn(async () => ({ until: 1, status: 429 }));
-    const job = shareJob({ items: [], target: 'followers', label: 'Self-Share', runtime: { reportRateLimit: report, captchaActive: () => false } });
+    const job = shareJob({ items: [], target: 'followers', label: 'Self-Share', runtime: { reportRateLimit: report, captchaActive: () => false, lastCaptchaAt: () => 0 } });
     const { ctx } = fakeCtx();
     ctx.find = vi.fn(async (/** @type {any} */ def) => {
       if (def.name === 'poshmark.tile.shareButton') return document.querySelector('[data-et-name="share"]');
@@ -152,6 +152,35 @@ describe('jobs', () => {
     });
     await expect(job.process({ id: 'Item-1-abc1', title: 'Item 1' }, ctx, 0)).rejects.toMatchObject({ name: 'CircuitOpenError' });
     expect(report).toHaveBeenCalledWith(429, 'localhost', 'Poshmark asked to slow down');
+  });
+
+  it('a CAPTCHA that blocked the share menu and was already solved still gets one retry (PACE-07)', async () => {
+    document.body.innerHTML = tileHtml(1);
+    let captchaAt = 0;
+    const job = shareJob({
+      items: [],
+      target: 'followers',
+      label: 'Self-Share',
+      runtime: { reportRateLimit: vi.fn(async () => null), captchaActive: () => false, lastCaptchaAt: () => captchaAt },
+    });
+    const { ctx, calls } = fakeCtx();
+    const choice = document.createElement('button');
+    let attempt = 0;
+    ctx.find = vi.fn(async (/** @type {any} */ def) => {
+      if (def.name === 'poshmark.tile.shareButton') return document.querySelector('[data-et-name="share"]');
+      if (def.name === 'poshmark.share.toFollowers') {
+        attempt++;
+        if (attempt === 1) {
+          captchaAt = Date.now(); // the CAPTCHA came up instead of the menu, and was solved before the wait ended
+          throw new SelectorMissingError(def.name);
+        }
+        return choice;
+      }
+      return new Promise(() => {});
+    });
+    const r = await job.process({ id: 'Item-1-abc1', title: 'Item 1' }, ctx, 0);
+    expect(r.outcome).toBe('done');
+    expect(calls).toEqual(['consume', 'click', 'click', 'click']);
   });
 
   it('error types are recognised across bundles by name', () => {

@@ -13,6 +13,7 @@ import { findTile } from './closet.js';
  * @typedef {{
  *   reportRateLimit: (status: number, host: string, why?: string) => Promise<{ until: number, status: number } | null>,
  *   captchaActive: () => boolean,
+ *   lastCaptchaAt: () => number,
  * }} JobRuntime
  */
 
@@ -62,6 +63,7 @@ export function shareJob({ items, target, label, runtime }) {
           await ctx.consumeShare(1); // the cap is checked before the click, never after (LIC-04)
           consumed = true;
         }
+        const clickedAt = Date.now();
         await ctx.click(button);
         const timeoutMs = target === 'party' ? 5000 : 8000;
         // Watch for the share menu and for a "slow down" notice at the same time: the notice may close itself.
@@ -83,8 +85,9 @@ export function shareJob({ items, target, label, runtime }) {
         if (!choice) {
           const e = first.err;
           await checkRateLimitNotice(runtime);
-          if (isError(e, 'SelectorMissingError') && runtime.captchaActive()) {
-            // The CAPTCHA blocked the share menu. The queue is paused for it; retry once after it is solved.
+          if (isError(e, 'SelectorMissingError') && (runtime.captchaActive() || runtime.lastCaptchaAt() >= clickedAt)) {
+            // A CAPTCHA blocked the share menu (it may already be solved). The queue pauses for it while it is on
+            // screen; retry once after it is gone.
             await ctx.wait(0);
             continue;
           }

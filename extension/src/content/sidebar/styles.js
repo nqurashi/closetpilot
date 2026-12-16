@@ -90,8 +90,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .cp-recommended { display: inline-block; background: #d1fae5; color: #064e3b; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 2px 6px; }
 .cp-key-box { border-top: 1px solid #e5e7eb; padding-top: 8px; }
 .cp-link { display: inline-block; color: #4338ca; font-size: 12px; font-weight: 600; margin-bottom: 8px; }
-.cp-badge-ok { background: #d1fae5; color: #064e3b; font-size: 11px; margin: 0 0 8px; }
-.cp-badge-warn { background: #fef3c7; color: #78350f; font-size: 11px; margin: 0 0 8px; }
+.cp-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; margin: 0 0 8px; }
+.cp-pill-ok { background: #d1fae5; color: #064e3b; }
+.cp-pill-warn { background: #fef3c7; color: #78350f; }
 .cp-textarea { resize: vertical; min-height: 120px; line-height: 1.4; }
 .cp-ai-listing { font-weight: 600; color: #1f2937; word-break: break-word; }
 .cp-ai-result { border-top: 1px solid #e5e7eb; padding-top: 10px; }
