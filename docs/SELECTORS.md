@@ -22,4 +22,12 @@ closetTile: {
 5. `pnpm test && pnpm build`, reload the extension, run Diagnostics again, then press **Resume**.
 
 ## Status
-All Poshmark selectors come from the supplied specification and are **unverified** until checked on a live test closet. Fallbacks are only added once seen on real markup.
+All Poshmark selectors are **unverified** until checked read-only on a live closet. Fallbacks are only added once seen on real markup.
+
+| Source | Selectors |
+|---|---|
+| Supplied Technical Spec / Starter Codebase | closet tile, share button, share to followers, title, price, cover link, size, brand, CAPTCHA |
+| Client's mock harness (Dec 2026), marked "mock" | share to party, tile menu, Offer to Likers entry, offer modal, offer price, free shipping, send offer, offer error, "slow down" notice |
+| No source (guess, optional) | original price (`.td--lt`): the CSV cell stays empty if it is not found |
+
+Optional selectors (size, brand, original price) never pause a run: a missing one leaves the CSV cell empty.
