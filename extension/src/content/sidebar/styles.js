@@ -32,6 +32,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .cp-progress-fill { height: 100%; background: #4f46e5; transition: width 0.3s ease; }
 .cp-section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #4b5563; margin: 14px 0 8px 0; }
 .cp-label { display: block; font-size: 11px; font-weight: 600; color: #374151; margin-bottom: 4px; }
+.cp-checkbox { display: flex; align-items: center; gap: 8px; margin: 0 0 8px 0; cursor: pointer; }
+.cp-checkbox input { width: 16px; height: 16px; margin: 0; }
+.cp-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cp-input, .cp-textarea { width: 100%; padding: 7px 9px; border: 1px solid #9ca3af; border-radius: 6px; font-size: 12px; margin-bottom: 8px; background: #ffffff; }
 .cp-btn { width: 100%; padding: 9px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; margin-bottom: 8px; transition: opacity 0.15s ease; }
 .cp-btn:hover { opacity: 0.92; }
