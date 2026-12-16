@@ -79,4 +79,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .cp-msg-error { color: #b91c1c; font-weight: 600; }
 .cp-alert-actions { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
 .cp-alert-btn { background: #ffffff; border: 1px solid currentColor; color: inherit; border-radius: 4px; padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: none; }
+.cp-subsection-title { font-size: 12px; font-weight: 700; color: #374151; margin: 16px 0 6px; }
+.cp-provider-list { display: grid; gap: 6px; margin-bottom: 10px; }
+.cp-provider { display: flex; gap: 8px; align-items: flex-start; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; cursor: pointer; }
+.cp-provider input { margin: 2px 0 0; width: 16px; height: 16px; flex: none; }
+.cp-provider:has(input:checked) { border-color: #4f46e5; background: #eef2ff; }
+.cp-provider-recommended { border-color: #10b981; }
+.cp-provider-body { display: grid; gap: 2px; font-size: 12px; }
+.cp-provider-state { font-size: 11px; }
+.cp-recommended { display: inline-block; background: #d1fae5; color: #064e3b; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 2px 6px; }
+.cp-key-box { border-top: 1px solid #e5e7eb; padding-top: 8px; }
+.cp-link { display: inline-block; color: #4338ca; font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+.cp-badge-ok { background: #d1fae5; color: #064e3b; font-size: 11px; margin: 0 0 8px; }
+.cp-badge-warn { background: #fef3c7; color: #78350f; font-size: 11px; margin: 0 0 8px; }
+.cp-textarea { resize: vertical; min-height: 120px; line-height: 1.4; }
+.cp-ai-listing { font-weight: 600; color: #1f2937; word-break: break-word; }
+.cp-ai-result { border-top: 1px solid #e5e7eb; padding-top: 10px; }
 `;
