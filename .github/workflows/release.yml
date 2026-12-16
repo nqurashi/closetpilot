@@ -1,0 +1,85 @@
+name: Release
+
+# Builds the store zip for a version tag and attaches it to a GitHub Release.
+# Push a tag (git tag v1.2.3 && git push origin v1.2.3), or run it by hand for an existing tag.
+# Set the repository variable CP_WORKER_ORIGIN to the exact licensing Worker origin; without it the
+# release is marked as a pre-release because license activation cannot work.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag, for example v1.0.0
+        required: true
+      dry_run:
+        description: Build and check only, do not create the GitHub Release
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      CP_WORKER_ORIGIN: ${{ vars.CP_WORKER_ORIGIN }}
+    steps:
+      - name: Check tag format
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag must look like v1.2.3, got: $TAG"
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm i --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm audit:cws
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+        env:
+          CI: 'true'
+      - name: Check tag matches the manifest version
+        run: |
+          version=$(node -p "require('./dist/closetpilot-extension/manifest.json').version")
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match manifest version $version"
+            exit 1
+          fi
+          test -f "dist/closetpilot-$TAG.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: closetpilot-${{ env.TAG }}
+          path: dist/closetpilot-${{ env.TAG }}.zip
+          retention-days: 30
+      - name: Create GitHub Release
+        if: env.DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          notes="Store package for ClosetPilot $TAG. Load unpacked from the unzipped folder, or upload the zip to the Chrome Web Store dashboard."
+          if [ -z "$CP_WORKER_ORIGIN" ]; then
+            flags+=(--prerelease)
+            notes="$notes Pre-release: built without the licensing Worker host (repository variable CP_WORKER_ORIGIN is not set), so license activation does not work in this build."
+          fi
+          gh release create "$TAG" "dist/closetpilot-$TAG.zip" --verify-tag --title "ClosetPilot $TAG" --notes "$notes" "${flags[@]}"
