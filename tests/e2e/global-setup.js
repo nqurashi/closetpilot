@@ -1,9 +1,7 @@
-// Builds the extension before e2e so tests always run against the current source.
-import path from 'node:path';
+// Builds the extension for e2e into dist/e2e-extension with a test licensing Worker origin.
 import { buildExtension } from '../../scripts/lib/build.mjs';
-import { DIST, EXT_OUT } from '../../scripts/lib/paths.mjs';
-import { VERSION } from '../../extension/manifest.config.js';
+import { E2E_OUT, E2E_WORKER_ORIGIN } from '../../scripts/lib/paths.mjs';
 
 export default async function globalSetup() {
-  await buildExtension({ outDir: EXT_OUT, zipPath: path.join(DIST, `closetpilot-v${VERSION}.zip`) });
+  await buildExtension({ outDir: E2E_OUT, workerOrigin: E2E_WORKER_ORIGIN });
 }

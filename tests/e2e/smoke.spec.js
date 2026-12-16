@@ -1,7 +1,7 @@
 // M0 smoke: the unpacked build loads, the service worker answers, the sidebar mounts on a Poshmark page.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { EXT_OUT } from '../../scripts/lib/paths.mjs';
+import { E2E_OUT as EXT_OUT } from '../../scripts/lib/paths.mjs';
 import { expect, test } from './fixtures.js';
 
 const manifest = JSON.parse(readFileSync(path.join(EXT_OUT, 'manifest.json'), 'utf8'));
