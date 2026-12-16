@@ -19,6 +19,9 @@ export const PROVIDER_ORIGINS = [
  */
 export const HARNESS_ORIGINS = ['http://poshmark.mock'];
 
+/** The harness mock API (AI provider and 2Captcha mocks). Harness builds call it instead of the real providers. */
+export const HARNESS_API_BASE = 'http://api.mock:8787';
+
 /**
  * Render the Phase 1 manifest.
  * @param {{ workerOrigin?: string, harness?: boolean }} [opts] workerOrigin: exact https origin of the licensing
@@ -27,7 +30,7 @@ export const HARNESS_ORIGINS = ['http://poshmark.mock'];
  */
 export function renderManifest(opts = {}) {
   const sites = opts.harness ? HARNESS_ORIGINS : POSHMARK_ORIGINS;
-  const hosts = [...sites, ...PROVIDER_ORIGINS];
+  const hosts = opts.harness ? [...sites, HARNESS_API_BASE.replace(/:\d+$/, '')] : [...sites, ...PROVIDER_ORIGINS];
   if (opts.workerOrigin) hosts.push(opts.harness ? opts.workerOrigin.replace(/:\d+$/, '') : opts.workerOrigin);
   return {
     manifest_version: 3,

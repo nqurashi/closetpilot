@@ -78,7 +78,7 @@ export default [
   {
     files: [EXT, 'extension/manifest.config.js'],
     languageOptions: {
-      globals: { ...globals.browser, ...globals.webextensions, __CP_WORKER_ORIGIN__: 'readonly', __CP_PACE_SCALE__: 'readonly' },
+      globals: { ...globals.browser, ...globals.webextensions, __CP_WORKER_ORIGIN__: 'readonly', __CP_PACE_SCALE__: 'readonly', __CP_API_BASE__: 'readonly' },
     },
     rules: extensionRules,
   },
