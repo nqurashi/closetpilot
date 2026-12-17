@@ -22,7 +22,6 @@ ClosetPilot helps Poshmark sellers run their closet from a sidebar on the Poshma
 - Scheduled sharing (Pro): share at the times you choose while Chrome is open.
 - AI Listing Optimizer (bring your own key): rewrite titles and descriptions with Google Gemini (free key available), OpenAI or Anthropic Claude. Review the result, then save it yourself.
 - eBay Sold Comps: one click opens eBay sold listings for the item.
-- Optional 2Captcha key to solve CAPTCHAs during a run.
 
 Safety first: every action is paced with random waits and breaks, stops on CAPTCHA, and cools down for 15 minutes if the site reports too many requests. You accept a safety notice before any automation starts.
 
@@ -30,7 +29,7 @@ Privacy: no account, no analytics, no tracking. Settings and keys stay in your b
 
 Free: 50 shares and 1 CSV backup per day. Lifetime Deal (Pro): your own daily cap up to 6000 and scheduled sharing.
 
-ClosetPilot is not affiliated with Poshmark, eBay, Google, OpenAI, Anthropic or 2Captcha.
+ClosetPilot is not affiliated with Poshmark, eBay, Google, OpenAI or Anthropic.
 
 ## Single purpose
 Help resellers manage and automate their own marketplace listings (sharing, offers, sorting, backup and listing text) from a sidebar on the marketplace page.
@@ -41,11 +40,10 @@ Help resellers manage and automate their own marketplace listings (sharing, offe
 | `storage` | Saves the user's settings, run progress, daily counter, license state and their own API keys on this computer. |
 | `alarms` | Resets the daily share counter at midnight, ends the 15 minute rate-limit cooldown, re-checks the license once a day and starts scheduled sharing at the user's set times. |
 | `activeTab` | Lets the toolbar button show or hide the sidebar on the current marketplace tab. |
-| Host `https://poshmark.com/*`, `https://poshmark.ca/*`, `https://poshmark.com.au/*` | Shows the sidebar and runs the actions the user starts on their own Poshmark pages. |
+| Host `https://poshmark.com/*`, `https://poshmark.ca/*` | Shows the sidebar and runs the actions the user starts on their own Poshmark pages. |
 | Host `https://generativelanguage.googleapis.com/*` | Sends the listing text to Google Gemini with the user's own key when they press Optimize with AI. |
 | Host `https://api.openai.com/*` | Same, for users who choose OpenAI. |
 | Host `https://api.anthropic.com/*` | Same, for users who choose Anthropic Claude. |
-| Host `https://api.2captcha.com/*` | Optional: solves a CAPTCHA with the user's own 2Captcha key. |
 | Host of the licensing server (TODO(owner): exact Worker host, Q9) | Activates and checks the Lifetime Deal license key. |
 
 ## Remote code
