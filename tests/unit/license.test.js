@@ -19,10 +19,13 @@ let mock;
 let kv;
 /** @type {Array<{ url: string, init: RequestInit }>} */
 let calls;
-/** @type {'up' | 'down' | 'error500' | 'html'} */
+/** @type {'up' | 'down' | 'error500' | 'html' | 'fake200' | 'empty200'} */
 let network;
 
+let testIp = 0;
+
 beforeEach(() => {
+  testIp++;
   mock = installChrome();
   kv = new MemoryKV();
   for (const r of QA_RECORDS) kv.map.set(r.license_key, JSON.stringify(r));
@@ -35,7 +38,12 @@ beforeEach(() => {
       if (network === 'down') throw new TypeError('Failed to fetch');
       if (network === 'error500') return new Response('{"error":"SERVER_ERROR"}', { status: 500 });
       if (network === 'html') return new Response('<html>bad gateway</html>', { status: 502 });
-      return worker.fetch(new Request(url, init), { LICENSE_KV: kv, WEBHOOK_SECRET_TOKEN: 's' });
+      // A proxy or misconfigured server that answers 200 but says no, or 200 with no JSON at all.
+      if (network === 'fake200') return new Response('{"authenticated":false,"reason":"INVALID_KEY"}', { status: 200 });
+      if (network === 'empty200') return new Response('<html>ok</html>', { status: 200 });
+      // Each test is its own client IP, so the Worker's per-IP rate limit (module state) never leaks between tests.
+      const headers = { ...(/** @type {Record<string, string>} */ (init.headers ?? {})), 'CF-Connecting-IP': `10.9.${testIp >> 8}.${testIp & 255}` };
+      return worker.fetch(new Request(url, { ...init, headers }), { LICENSE_KV: kv, STRIPE_WEBHOOK_SECRET: 's' });
     }),
   );
 });
@@ -52,7 +60,7 @@ describe('activation (LIC-06, P1-LIC-02)', () => {
 
   it('LIC-12: sends only the license key and device id to the Worker, never BYOK keys', async () => {
     mock.data[KEYS.BYOK] = { provider: 'gemini', keys: { gemini: 'AIzaSECRET_GEMINI_KEY_123' } };
-    mock.data[KEYS.CAPTCHA_KEY] = 'SECRET2CAPTCHA';
+    mock.data.cp_2captcha_key = 'SECRET2CAPTCHA';
     await activate('LTD_VALID_3DEV');
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe(`${ORIGIN}/api/v1/license/activate`);
@@ -91,6 +99,22 @@ describe('activation (LIC-06, P1-LIC-02)', () => {
     expect(await activate('LTD_VALID_3DEV')).toMatchObject({ ok: false, reason: 'SERVER_ERROR' });
     expect(mock.data[KEYS.LICENSE]).toBeUndefined();
   });
+
+  it('a 200 reply never unlocks Pro unless the body confirms it', async () => {
+    network = 'fake200';
+    expect(await activate('LTD_VALID_3DEV')).toMatchObject({ ok: false, reason: 'INVALID_KEY' });
+    network = 'empty200';
+    expect(await activate('LTD_VALID_3DEV')).toMatchObject({ ok: false, reason: 'SERVER_ERROR' });
+    expect(mock.data[KEYS.LICENSE]).toBeUndefined();
+    expect((await getView()).plan).toBe('free');
+  });
+
+  it('a 200 reply without JSON during the re-check keeps Pro (not a definitive answer)', async () => {
+    await activate('LTD_VALID_3DEV');
+    network = 'empty200';
+    expect(await reverify()).toBe('kept');
+    expect((await getView()).plan).toBe('pro');
+  });
 });
 
 describe('devices (LIC-08, WK-03, WK-04)', () => {
@@ -117,6 +141,23 @@ describe('devices (LIC-08, WK-03, WK-04)', () => {
     expect(await resetDevices('LTD_FULL_3DEV', 'nope')).toMatchObject({ ok: false, reason: 'MISSING_PARAMETERS' });
     expect(await resetDevices('ltd_full_3dev', 'qa@example.com')).toMatchObject({ ok: true });
     expect((await activate('LTD_FULL_3DEV')).ok).toBe(true);
+  });
+
+  it('resetting the key active on this browser clears the local copy too, so the UI matches the server', async () => {
+    await activate('LTD_VALID_3DEV');
+    const r = await resetDevices('LTD_VALID_3DEV', 'qa@example.com');
+    expect(r.ok).toBe(true);
+    expect(mock.data[KEYS.LICENSE]).toBeNull();
+    expect(r.view.plan).toBe('free');
+    expect(kv.read('LTD_VALID_3DEV').activated_devices).toEqual([]);
+  });
+
+  it('resetting a different key leaves this browser\'s license alone; a failed reset changes nothing', async () => {
+    await activate('LTD_VALID_3DEV');
+    expect((await resetDevices('LTD_FULL_3DEV', 'qa@example.com')).ok).toBe(true);
+    expect(mock.data[KEYS.LICENSE]).toMatchObject({ key: 'LTD_VALID_3DEV', status: 'active' });
+    expect((await resetDevices('LTD_VALID_3DEV', 'wrong@example.com')).ok).toBe(false);
+    expect(mock.data[KEYS.LICENSE]).toMatchObject({ key: 'LTD_VALID_3DEV', status: 'active' });
   });
 
   it('deactivating while offline still returns this browser to Free and says the slot may still count', async () => {

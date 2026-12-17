@@ -16,22 +16,21 @@ describe('Phase 1 manifest (MAN-01..05)', () => {
     expect(m.permissions).toEqual(['storage', 'alarms', 'activeTab']);
   });
 
-  it('MAN-03: hosts are the 3 Poshmark sites and the 4 provider APIs, no wildcards', () => {
+  it('MAN-03: hosts are the 2 open Poshmark sites and the 3 AI provider APIs, no wildcards, no CAPTCHA service', () => {
     expect(m.host_permissions).toEqual([
       'https://poshmark.com/*',
       'https://poshmark.ca/*',
-      'https://poshmark.com.au/*',
       'https://generativelanguage.googleapis.com/*',
       'https://api.openai.com/*',
       'https://api.anthropic.com/*',
-      'https://api.2captcha.com/*',
     ]);
+    expect(JSON.stringify(m)).not.toMatch(/captcha|com\.au/i);
     expect(renderManifest({ workerOrigin: 'https://license.example.com' }).host_permissions.at(-1)).toBe('https://license.example.com/*');
   });
 
-  it('MAN-04: content scripts on the 3 Poshmark sites, helpers before engine before sidebar, idle', () => {
+  it('MAN-04: content scripts on the 2 Poshmark sites, helpers before engine before sidebar, idle', () => {
     const [main, net] = m.content_scripts;
-    expect(main.matches).toEqual(['https://poshmark.com/*', 'https://poshmark.ca/*', 'https://poshmark.com.au/*']);
+    expect(main.matches).toEqual(['https://poshmark.com/*', 'https://poshmark.ca/*']);
     const js = main.js;
     expect(js.indexOf('content/marketplace-helpers.js')).toBeLessThan(js.indexOf('content/poshmark-engine.js'));
     expect(js.indexOf('content/poshmark-engine.js')).toBeLessThan(js.indexOf('content/sidebar.js'));

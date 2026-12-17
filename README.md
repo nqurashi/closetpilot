@@ -26,13 +26,15 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit, build, `audit:cws` a
 
 Before every commit: `pnpm lint && pnpm typecheck && pnpm test && pnpm build`. Before every PR also `pnpm e2e && pnpm audit:cws`.
 
-Set `CP_WORKER_ORIGIN=https://<exact worker host>` for `build` and `audit:cws` once the licensing Worker is deployed. Wildcard hosts are rejected.
+`pnpm build` needs `CP_WORKER_ORIGIN=https://<exact worker host>` (also pass it to `audit:cws`): it refuses to make a store zip without the licensing host. Wildcard hosts are rejected. Until the Worker is deployed, use a test host for local builds, for example `CP_WORKER_ORIGIN=https://license.closetpilot.test pnpm build`.
 
 ## Load unpacked
-1. `pnpm build`
+1. `CP_WORKER_ORIGIN=https://<worker host> pnpm build`
 2. Open `chrome://extensions` (or `edge://extensions`), turn on Developer mode.
 3. Load unpacked, select `dist/closetpilot-extension`.
-4. Open a Poshmark closet page: the ClosetPilot sidebar appears on the right. The toolbar icon toggles it.
+4. Open a Poshmark closet page: the ClosetPilot sidebar appears on the right. The toolbar icon toggles it; on any other site it opens Poshmark in a new tab.
+
+The product name shown to users lives in one place, `extension/src/config/brand.js` (`APP_NAME`): the manifest, toolbar title, sidebar, messages, Diagnostics report and the Worker's thank-you page all read it.
 
 Microsoft Edge uses the same package: load it unpacked from `edge://extensions` (Developer mode) and run the same steps.
 
@@ -41,7 +43,7 @@ Microsoft Edge uses the same package: load it unpacked from `edge://extensions` 
 2. Open a Poshmark listing or its Edit listing page. Press **Optimize with AI** (on the page or in the **AI** tab). Edit the suggested title (max 80 characters) and description if you like.
 3. On the Edit listing page press **Apply to Listing Form**, check the form, then press Poshmark's own Save. ClosetPilot never saves for you. On a listing page use **Copy Title** / **Copy Description**.
 4. **Check eBay Sold Comps** opens eBay sold listings for the title in a new tab.
-5. Optional: a 2Captcha key (same tab) lets a paused run solve a reCAPTCHA by itself. Without it you solve it by hand and the run resumes.
+5. CAPTCHAs are never solved automatically: when one appears during a run, the run pauses with a chime, you solve it on the page, and it resumes by itself.
 
 Keys stay in `chrome.storage.local` and go only to their own provider from the service worker. See [docs/PRIVACY.md](docs/PRIVACY.md).
 
@@ -50,7 +52,7 @@ Keys stay in `chrome.storage.local` and go only to their own provider from the s
 2. Here: `pnpm build:harness` (add `CP_HARNESS_PACE=0.1` for 10x faster waits during a quick look; keep 1 to check real pacing).
 3. Start Chrome with the harness launcher and this build: `./scripts/launch-chrome.sh /absolute/path/to/dist/harness-extension` (it maps `*.mock` to 127.0.0.1).
 4. Open `http://poshmark.mock:8080/closet/mockcloset`, accept the safety notice, use the Automate tab. The MOCK panel (bottom left) injects CAPTCHAs, rate limits and broken selectors.
-5. AI and 2Captcha: the harness build sends provider calls to the harness mock API (`http://api.mock:8787`) instead of the real providers. Any key of 10 or more characters works; a key containing `bad` is rejected, one containing `zero` reports no credit. Try it on `http://poshmark.mock:8080/listing/pm-001/edit`.
+5. AI: the harness build sends provider calls to the harness mock API (`http://api.mock:8787`) instead of the real providers. Any key of 10 or more characters works; a key containing `bad` is rejected, one containing `zero` reports no credit. Try it on `http://poshmark.mock:8080/listing/pm-001/edit`.
 
 ## Layout
 ```

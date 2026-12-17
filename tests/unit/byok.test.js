@@ -1,4 +1,4 @@
-// BYOK settings, key privacy, 2Captcha and sold comps, service worker side (AI-01..05, AI-09, AI-11, PACE-07).
+// BYOK settings, key privacy and sold comps, service worker side (AI-01..05, AI-09).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installChrome } from '../helpers/chrome-mock.js';
 import { TEST_KEYS, fakeFetch } from '../helpers/fake-providers.js';
@@ -7,13 +7,9 @@ import {
   openComps,
   optimize,
   removeAiKey,
-  removeCaptchaKey,
   saveAiKey,
-  saveCaptchaKey,
   setProvider,
-  solveCaptcha,
 } from '../../extension/src/background/byok.js';
-import { CaptchaError, getBalance, solveRecaptcha } from '../../extension/src/background/captcha-solver.js';
 import { handlers } from '../../extension/src/background/handlers.js';
 import { MSG } from '../../extension/src/shared/messages.js';
 import { KEYS } from '../../extension/src/shared/storage-keys.js';
@@ -120,21 +116,14 @@ describe('key privacy (AI-05)', () => {
   it('no handler reply ever contains a saved key', async () => {
     await saveAiKey('openai', TEST_KEYS.openai);
     await saveAiKey('anthropic', TEST_KEYS.anthropic);
-    await saveCaptchaKey(TEST_KEYS.captcha);
     const sender = /** @type {any} */ ({ tab: { id: 1, index: 0, url: 'https://poshmark.com/listing/x' } });
-    vi.useFakeTimers({ toFake: ['setTimeout'] });
-    const all = Promise.all([
+    const replies = await Promise.all([
       handlers[MSG.AI_SETTINGS_GET]({}, sender),
       handlers[MSG.AI_PROVIDER_SET]({ provider: 'openai' }, sender),
       handlers[MSG.AI_OPTIMIZE]({ title: 'T', brand: 'B', description: 'D' }, sender),
-      handlers[MSG.CAPTCHA_SOLVE]({ sitekey: '6LcABCDEFGHIJKLMNOP' }, sender),
     ]);
-    await vi.advanceTimersByTimeAsync(11_000);
-    const replies = await all;
-    vi.useRealTimers();
-    expect(/** @type {any} */ (replies[3]).token).toBe('FAKE_TOKEN_7001');
     for (const r of replies) {
-      for (const k of [TEST_KEYS.openai, TEST_KEYS.anthropic, TEST_KEYS.captcha]) expect(strings(r)).not.toContain(k);
+      for (const k of [TEST_KEYS.openai, TEST_KEYS.anthropic]) expect(strings(r)).not.toContain(k);
     }
   });
 
@@ -143,13 +132,11 @@ describe('key privacy (AI-05)', () => {
     await saveAiKey('anthropic', TEST_KEYS.anthropic);
     await saveAiKey('gemini', TEST_KEYS.gemini);
     await optimize({ title: 'T', brand: 'B', description: 'D' });
-    await saveCaptchaKey(TEST_KEYS.captcha);
     /** @type {Record<string, string>} */
     const home = {
       [TEST_KEYS.openai]: 'api.openai.com',
       [TEST_KEYS.anthropic]: 'api.anthropic.com',
       [TEST_KEYS.gemini]: 'generativelanguage.googleapis.com',
-      [TEST_KEYS.captcha]: 'api.2captcha.com',
     };
     for (const c of calls) {
       const raw = `${c.url} ${JSON.stringify(c.headers)} ${c.body}`;
@@ -160,86 +147,12 @@ describe('key privacy (AI-05)', () => {
   });
 });
 
-describe('2Captcha (AI-11, PACE-07)', () => {
-  it('saves the key and reports the balance', async () => {
-    const r = await saveCaptchaKey(TEST_KEYS.captcha);
-    expect(r).toMatchObject({ ok: true, message: '2Captcha key verified. Balance: $3.46.' });
-    expect(r.view.captcha).toMatchObject({ saved: true, verified: true, balance: 3.4567 });
-    expect(strings(r)).not.toContain(TEST_KEYS.captcha);
-  });
-
-  it('bad key and zero balance give clear errors', async () => {
-    expect((await saveCaptchaKey(TEST_KEYS.badCaptcha)).message).toBe('Invalid 2Captcha key or zero balance');
-    const z = await saveCaptchaKey(TEST_KEYS.zeroCaptcha);
-    expect(z.ok).toBe(false);
-    expect(z.message).toContain('$0.00');
-    expect((await saveCaptchaKey('not a key')).ok).toBe(false);
-  });
-
-  it('removeCaptchaKey clears key and status', async () => {
-    await saveCaptchaKey(TEST_KEYS.captcha);
-    const r = await removeCaptchaKey();
-    expect(r.view.captcha.saved).toBe(false);
-    expect(mock.data[KEYS.CAPTCHA_KEY]).toBeUndefined();
-    expect(mock.data[KEYS.CAPTCHA_STATUS]).toBeUndefined();
-  });
-
-  it('solves for the sender tab URL, never a URL from the page', async () => {
-    await saveCaptchaKey(TEST_KEYS.captcha);
-    calls.length = 0;
-    const r = await solveCaptcha(
-      { sitekey: '6LcABCDEFGHIJKLMNOP', pageUrl: 'https://evil.example/' },
-      /** @type {any} */ ({ tab: { url: 'https://poshmark.com/closet/me' } }),
-      { sleep: async () => {} },
-    );
-    expect(r).toMatchObject({ ok: true, token: 'FAKE_TOKEN_7001' });
-    const task = JSON.parse(calls[0].body).task;
-    expect(task).toEqual({ type: 'RecaptchaV2TaskProxyless', websiteURL: 'https://poshmark.com/closet/me', websiteKey: '6LcABCDEFGHIJKLMNOP' });
-  });
-
-  it('no key: tells the page to fall back to the user', async () => {
-    const r = await solveCaptcha({ sitekey: '6LcABCDEFGHIJKLMNOP' }, /** @type {any} */ ({ tab: { url: 'https://poshmark.com/' } }));
-    expect(r).toMatchObject({ ok: false, reason: 'no_key' });
-  });
-
-  it('polls until ready, then returns the token', async () => {
-    let polls = 0;
-    const f = /** @type {any} */ (
-      async (/** @type {string} */ url) => {
-        if (url.endsWith('/createTask')) return new Response(JSON.stringify({ errorId: 0, taskId: 5 }));
-        polls++;
-        return new Response(JSON.stringify(polls < 3 ? { errorId: 0, status: 'processing' } : { errorId: 0, status: 'ready', solution: { gRecaptchaResponse: 'TOK' } }));
-      }
-    );
-    /** @type {number[]} */
-    const waits = [];
-    const token = await solveRecaptcha({ key: TEST_KEYS.captcha, sitekey: 'SITEKEY_123', pageUrl: 'https://poshmark.com/', fetchImpl: f, sleep: async (ms) => void waits.push(ms) });
-    expect(token).toBe('TOK');
-    expect(polls).toBe(3);
-    expect(waits).toEqual([10000, 5000, 5000]);
-  });
-
-  it('times out after the limit and maps unsolvable', async () => {
-    let t = 0;
-    const processing = /** @type {any} */ (
-      async (/** @type {string} */ url) => new Response(JSON.stringify(url.endsWith('/createTask') ? { errorId: 0, taskId: 5 } : { errorId: 0, status: 'processing' }))
-    );
-    await expect(
-      solveRecaptcha({ key: TEST_KEYS.captcha, sitekey: 'SITEKEY_123', pageUrl: 'https://poshmark.com/', fetchImpl: processing, sleep: async (ms) => void (t += ms), now: () => t }),
-    ).rejects.toMatchObject({ reason: 'timeout' });
-    const unsolvable = /** @type {any} */ (
-      async (/** @type {string} */ url) =>
-        new Response(JSON.stringify(url.endsWith('/createTask') ? { errorId: 0, taskId: 5 } : { errorId: 12, errorCode: 'ERROR_CAPTCHA_UNSOLVABLE' }))
-    );
-    await expect(solveRecaptcha({ key: TEST_KEYS.captcha, sitekey: 'SITEKEY_123', pageUrl: 'https://poshmark.com/', fetchImpl: unsolvable, sleep: async () => {} })).rejects.toBeInstanceOf(CaptchaError);
-    await expect(solveRecaptcha({ key: TEST_KEYS.captcha, sitekey: 'x', pageUrl: 'https://poshmark.com/' })).rejects.toMatchObject({ reason: 'bad_input' });
-  });
-
-  it('getBalance network failure', async () => {
-    const down = /** @type {any} */ (async () => {
-      throw new TypeError('offline');
-    });
-    await expect(getBalance(TEST_KEYS.captcha, { fetchImpl: down })).rejects.toMatchObject({ reason: 'network' });
+describe('no CAPTCHA solving in v1.0 (store policy)', () => {
+  it('the service worker has no CAPTCHA key or solve handlers and the AI view has no CAPTCHA section', async () => {
+    const names = Object.values(MSG).filter((m) => /CAPTCHA/.test(m));
+    expect(names).toEqual([MSG.CAPTCHA_ALERT]);
+    expect(Object.keys(handlers).filter((m) => /CAPTCHA/.test(m))).toEqual([MSG.CAPTCHA_ALERT]);
+    expect(Object.keys(await getAiView())).toEqual(['provider', 'providers']);
   });
 });
 

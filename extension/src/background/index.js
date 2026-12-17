@@ -1,5 +1,6 @@
 // MV3 service worker entry (dist: background.js).
 // Every listener is registered synchronously at top level so Chrome can wake the worker for it (ARCH-11, ARCH-12).
+import { HOME_URL } from '../config/product.js';
 import { ALARMS, SCHEDULE_ALARM_PREFIX } from '../shared/alarms.js';
 import { logError } from '../shared/logger.js';
 import { MSG, onMessages, sendToTab } from '../shared/messaging.js';
@@ -32,12 +33,18 @@ onChange([KEYS.SCHEDULE, KEYS.LICENSE], () => {
   syncScheduleAlarms().catch((e) => logError('schedule sync failed', e instanceof Error ? e.message : e));
 });
 
+// Toolbar icon: toggle the sidebar on a marketplace page. Anywhere else (no content script answers) open Poshmark in
+// a new tab next to this one, so the click always does something visible. chrome.tabs.create needs no permission.
 chrome.action.onClicked.addListener((tab) => {
-  if (tab.id !== undefined) {
-    sendToTab(tab.id, MSG.TOGGLE_SIDEBAR).catch(() => {
-      // No content script on this tab (not a supported marketplace page): nothing to toggle.
-    });
+  const openHome = () =>
+    chrome.tabs
+      .create({ url: HOME_URL, ...(tab.index !== undefined ? { index: tab.index + 1 } : {}) })
+      .catch((e) => logError('could not open Poshmark', e instanceof Error ? e.message : e));
+  if (tab.id === undefined) {
+    void openHome();
+    return;
   }
+  sendToTab(tab.id, MSG.TOGGLE_SIDEBAR).catch(() => openHome());
 });
 
 async function boot() {

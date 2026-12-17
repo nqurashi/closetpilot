@@ -1,16 +1,17 @@
 // Source of truth for manifest.json. scripts/build.mjs renders it into dist.
 // Permissions and hosts are checked by scripts/audit-cws.mjs (see docs/RULES.md).
+import { APP_NAME, STORE_NAME } from './src/config/brand.js';
 
-export const NAME = 'ClosetPilot - Reseller Automation & AI Suite';
-export const VERSION = '1.0.1';
+export const NAME = STORE_NAME;
+export const VERSION = '1.0.2';
 
-export const POSHMARK_ORIGINS = ['https://poshmark.com', 'https://poshmark.ca', 'https://poshmark.com.au'];
+/** Poshmark Australia closed, so only the US and Canada sites. */
+export const POSHMARK_ORIGINS = ['https://poshmark.com', 'https://poshmark.ca'];
 
 export const PROVIDER_ORIGINS = [
   'https://generativelanguage.googleapis.com',
   'https://api.openai.com',
   'https://api.anthropic.com',
-  'https://api.2captcha.com',
 ];
 
 /**
@@ -19,7 +20,7 @@ export const PROVIDER_ORIGINS = [
  */
 export const HARNESS_ORIGINS = ['http://poshmark.mock'];
 
-/** The harness mock API (AI provider and 2Captcha mocks). Harness builds call it instead of the real providers. */
+/** The harness mock API (AI provider mocks). Harness builds call it instead of the real providers. */
 export const HARNESS_API_BASE = 'http://api.mock:8787';
 
 /**
@@ -63,7 +64,7 @@ export function renderManifest(opts = {}) {
       },
     ],
     action: {
-      default_title: 'Toggle ClosetPilot Sidebar',
+      default_title: `Toggle ${APP_NAME} Sidebar`,
       default_icon: { 16: 'icons/icon16.png', 48: 'icons/icon48.png', 128: 'icons/icon128.png' },
     },
     icons: { 16: 'icons/icon16.png', 48: 'icons/icon48.png', 128: 'icons/icon128.png' },

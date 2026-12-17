@@ -74,6 +74,8 @@ describe('checkCode (ARCH-08)', () => {
     ['import("https://cdn.example/m.js")', 'remote dynamic import'],
     [`const k = "AIza${'A'.repeat(35)}"`, 'Google API key literal'],
     [`const k = "sk-ant-${'a'.repeat(30)}"`, 'OpenAI/Anthropic key literal'],
+    ['fetch("https://api.2captcha.com/createTask")', 'CAPTCHA solving service'],
+    ['const host = "api.capsolver.com"', 'CAPTCHA solving service'],
   ])('flags %s', (code, name) => {
     expect(checkCode('x.js', code)).toContain(`x.js: ${name}`);
   });

@@ -1,4 +1,5 @@
 // pnpm build: writes dist/closetpilot-extension/ and dist/closetpilot-v<version>.zip
+// Needs CP_WORKER_ORIGIN (exact https origin of the licensing Worker): a store build without it is refused.
 import path from 'node:path';
 import { buildExtension } from './lib/build.mjs';
 import { DIST, EXT_OUT } from './lib/paths.mjs';

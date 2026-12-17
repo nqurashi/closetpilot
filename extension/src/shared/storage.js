@@ -77,10 +77,19 @@ export function onChange(keys, fn) {
   return () => chrome.storage.onChanged.removeListener(listener);
 }
 
-/** Run schema migrations once per version bump. Version 1 is the first schema, so nothing to move yet. */
+/**
+ * Run schema migrations once per version bump. Schema 2 deletes every `cp_` key this version does not define:
+ * v1.0.0 and v1.0.1 test builds could hold a CAPTCHA service key, and v1.0 ships without CAPTCHA solving, so no
+ * such key may stay in the browser.
+ */
 export async function migrate() {
   const current = await get(KEYS.SCHEMA_VERSION);
   if (current >= SCHEMA_VERSION) return current;
+  if (current < 2) {
+    const known = new Set(/** @type {string[]} */ (Object.values(KEYS)));
+    const stale = Object.keys(await chrome.storage.local.get(null)).filter((k) => k.startsWith('cp_') && !known.has(k));
+    if (stale.length) await chrome.storage.local.remove(stale);
+  }
   await set(KEYS.SCHEMA_VERSION, SCHEMA_VERSION);
   return SCHEMA_VERSION;
 }

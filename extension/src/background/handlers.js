@@ -10,11 +10,8 @@ import {
   openComps,
   optimize,
   removeAiKey,
-  removeCaptchaKey,
   saveAiKey,
-  saveCaptchaKey,
   setProvider,
-  solveCaptcha,
 } from './byok.js';
 
 /** @type {Record<string, (payload: any, sender: chrome.runtime.MessageSender) => unknown>} */
@@ -37,8 +34,5 @@ export const handlers = {
   [MSG.AI_KEY_SAVE]: (p) => saveAiKey(p.provider, p.key),
   [MSG.AI_KEY_REMOVE]: (p) => removeAiKey(p.provider),
   [MSG.AI_OPTIMIZE]: (p) => optimize(p),
-  [MSG.CAPTCHA_KEY_SAVE]: (p) => saveCaptchaKey(p.key),
-  [MSG.CAPTCHA_KEY_REMOVE]: () => removeCaptchaKey(),
-  [MSG.CAPTCHA_SOLVE]: (p, sender) => solveCaptcha(p, sender),
   [MSG.COMPS_OPEN]: (p, sender) => openComps(p, sender),
 };

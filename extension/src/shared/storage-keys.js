@@ -1,7 +1,7 @@
 // The only place chrome.storage.local keys and their defaults are defined (ENG-01, SOURCE_REVIEW S2).
 // Keys for later milestones are reserved here so no module ever invents its own name.
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const KEYS = Object.freeze({
   SCHEMA_VERSION: 'cp_schema_version',
@@ -38,11 +38,8 @@ export const KEYS = Object.freeze({
    * Keys are read only by the service worker: never logged, never sent to the page or the Worker (AI-05).
    */
   BYOK: 'cp_byok',
-  /** M4: 2Captcha key string. Read only by the service worker: never logged, never sent to the page. */
-  CAPTCHA_KEY: 'cp_2captcha_key',
-  /** M4: 2Captcha key check `{ ok, at, balance, reason }` (no key inside), or null. */
-  CAPTCHA_STATUS: 'cp_2captcha_status',
 });
+
 
 export const FREE_DAILY_LIMIT = 50;
 export const PRO_DEFAULT_CAP = 4500;
@@ -71,6 +68,4 @@ export const DEFAULTS = Object.freeze({
   [KEYS.SCHEDULE]: null,
   [KEYS.SHARE_SETTINGS]: { reverse: true },
   [KEYS.BYOK]: null,
-  [KEYS.CAPTCHA_KEY]: '',
-  [KEYS.CAPTCHA_STATUS]: null,
 });

@@ -15,11 +15,9 @@ export const ALLOWED_ORIGINS = {
   1: [
     'https://poshmark.com',
     'https://poshmark.ca',
-    'https://poshmark.com.au',
     'https://generativelanguage.googleapis.com',
     'https://api.openai.com',
     'https://api.anthropic.com',
-    'https://api.2captcha.com',
   ],
   // Phase 2 adds Mercari, eBay and image CDN hosts in M5/M7.
   2: [],
@@ -51,6 +49,8 @@ export const CODE_PATTERNS = [
   { name: 'remote dynamic import', re: /import\s*\(\s*['"`](?:https?:)?\/\// },
   { name: 'Google API key literal', re: /AIza[0-9A-Za-z_-]{35}/ },
   { name: 'OpenAI/Anthropic key literal', re: /\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}/ },
+  // v1.0 ships no automated CAPTCHA solving (store spam and abuse policy): no solver service may be called.
+  { name: 'CAPTCHA solving service', re: /2captcha|anti-captcha|capsolver|capmonster/i },
 ];
 
 /**

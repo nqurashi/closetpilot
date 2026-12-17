@@ -4,6 +4,7 @@
 import { resolveOne } from '../../selectors/registry.js';
 import { POSHMARK, pageType } from '../../selectors/poshmark.js';
 import { h } from '../sidebar/h.js';
+import { APP_NAME } from '../../config/brand.js';
 
 export const TOOLS_ID = 'cp-listing-tools';
 
@@ -46,7 +47,7 @@ function buildTools(doc, onAction) {
   style.textContent = TOOLS_CSS;
   shadow.append(
     style,
-    h('div', { class: 'cp-tools', attrs: { role: 'group', 'aria-label': 'ClosetPilot listing tools' } }, [
+    h('div', { class: 'cp-tools', attrs: { role: 'group', 'aria-label': `${APP_NAME} listing tools` } }, [
       h('button', { class: 'cp-ai', text: 'Optimize with AI', attrs: { type: 'button' }, on: { click: () => onAction('optimize') } }),
       h('button', { class: 'cp-comps', text: 'Check eBay Sold Comps', attrs: { type: 'button' }, on: { click: () => onAction('comps') } }),
     ]),

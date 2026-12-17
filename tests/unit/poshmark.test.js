@@ -114,6 +114,63 @@ describe('jobs', () => {
     expect(calls).toEqual([]);
   });
 
+  describe('OTL with no likers closes the menu it opened (PM-06, pre-launch fix 6)', () => {
+    const job = () => otlJob({ rows: [], settings: { discountPct: 10, minNet: 0, shipping: 'none' }, region: POSHMARK_REGIONS.US, runtime: rt });
+    const row = { id: 'Item-1-abc1', title: 'Item 1', brand: '', size: '', price: 50, originalPrice: null, coverUrl: '', listingUrl: '' };
+    /** @param {{ closesOn: 'dismiss' | 'toggle' | 'never' }} o */
+    function setup({ closesOn }) {
+      document.body.innerHTML = tileHtml(1);
+      const menuBtn = /** @type {HTMLElement} */ (document.querySelector('[data-et-name="menu"]'));
+      const openMenu = () => {
+        const m = document.createElement('div');
+        m.className = 'menu';
+        m.innerHTML = '<button data-et-name="offer_to_likers" disabled>Offer to Likers</button>';
+        document.body.append(m);
+      };
+      const { ctx, calls } = fakeCtx();
+      ctx.find = vi.fn(async (/** @type {any} */ def) => {
+        const el = document.querySelector(def.primary);
+        if (!el) throw new Error(`missing ${def.name}`);
+        return el;
+      });
+      ctx.click = vi.fn(async (/** @type {Element} */ el) => {
+        calls.push(el === menuBtn ? 'click:menu' : 'click');
+        if (el !== menuBtn) return;
+        const open = document.querySelector('.menu');
+        if (!open) openMenu();
+        else if (closesOn === 'toggle') open.remove();
+      });
+      ctx.dismiss = vi.fn(async () => {
+        calls.push('dismiss');
+        if (closesOn === 'dismiss') document.querySelector('.menu')?.remove();
+      });
+      return { ctx, calls };
+    }
+
+    it('Escape / outside click closes it: no extra click on the menu button', async () => {
+      const { ctx, calls } = setup({ closesOn: 'dismiss' });
+      const r = await job().process(row, ctx, 0);
+      expect(r).toMatchObject({ outcome: 'skipped', text: 'Skipped "Item 1": no likers' });
+      expect(calls).toEqual(['click:menu', 'dismiss']);
+      expect(document.querySelector('.menu')).toBeNull();
+    });
+
+    it('falls back to clicking the menu button again when Escape does not close it', async () => {
+      const { ctx, calls } = setup({ closesOn: 'toggle' });
+      await job().process(row, ctx, 0);
+      expect(calls).toEqual(['click:menu', 'dismiss', 'click:menu']);
+      expect(document.querySelector('.menu')).toBeNull();
+    });
+
+    it('a menu that never closes is logged and the run goes on (not an error)', async () => {
+      const { ctx, calls } = setup({ closesOn: 'never' });
+      const r = await job().process(row, ctx, 0);
+      expect(r.outcome).toBe('skipped');
+      expect(calls).toEqual(['click:menu', 'dismiss', 'click:menu']);
+      expect(ctx.log).toHaveBeenCalledWith('The listing menu did not close by itself: continuing', 'warn');
+    });
+  });
+
   it('a share consumes the daily counter before the first click (LIC-04)', async () => {
     document.body.innerHTML = tileHtml(1);
     const job = shareJob({ items: [{ id: 'Item-1-abc1', title: 'Item 1' }], target: 'followers', label: 'Self-Share', runtime: rt });

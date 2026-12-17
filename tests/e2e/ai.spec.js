@@ -1,5 +1,6 @@
-// M4 e2e: BYOK settings, AI optimizer, sold comps and CAPTCHA auto-solve (AI-01..11, PACE-07; QA P1-BYOK-01..03,
-// P1-PM-05, QA 4.3 key privacy). Provider and 2Captcha hosts answer from tests/helpers/fake-providers.js.
+// M4 e2e: BYOK settings, AI optimizer, sold comps (AI-01..10; QA P1-BYOK-01..03, QA 4.3 key privacy) and the v1.0
+// CAPTCHA rule: never solved automatically, always paused for the user. Provider hosts answer from
+// tests/helpers/fake-providers.js.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './fixtures.js';
 import { TEST_KEYS } from '../helpers/fake-providers.js';
@@ -59,8 +60,8 @@ test('AI-01 / AI-02: provider choice with Gemini recommended, key links, masked 
     await expect(sb(page).getByRole('link', { name: text })).toHaveAttribute('href', href);
     await expect(sb(page).getByLabel(`${name} API key`)).toHaveAttribute('type', 'password');
   }
-  await expect(sb(page).getByRole('link', { name: 'Get a 2Captcha key' })).toHaveAttribute('href', 'https://2captcha.com/enterpage');
-  await expect(sb(page).getByLabel('2Captcha API key')).toHaveAttribute('type', 'password');
+  // v1.0 has no CAPTCHA solving service settings.
+  await expect(sb(page).getByText(/2Captcha/)).toHaveCount(0);
   const axe = await new AxeBuilder({ page }).include('#cp-sidebar-root').analyze();
   expect(axe.violations).toEqual([]);
 });
@@ -185,24 +186,23 @@ test('AI-10: off a listing page the AI tab explains what to open', async ({ cont
   expect(axe.violations).toEqual([]);
 });
 
-test('P1-PM-05 / PACE-07 / AI-11: with a 2Captcha key a CAPTCHA is solved and the run resumes by itself', async ({ context, serviceWorker }) => {
+test('P1-PM-05 / PACE-07: a reCAPTCHA is never solved by the extension; the run waits for the user', async ({ context, serviceWorker, netLog }) => {
   test.setTimeout(120_000);
   await ackRisk(serviceWorker);
   const page = await context.newPage();
   await page.goto(`${CLOSET}?n=5&captchaAfter=2&recaptcha=1`);
-  await sb(page).getByRole('tab', { name: 'BYOK & Key' }).click();
-  await sb(page).getByLabel('2Captcha API key').fill(TEST_KEYS.captcha);
-  await sb(page).getByRole('button', { name: 'Save & Check Balance' }).click();
-  await expect(sb(page).getByText('2Captcha key verified. Balance: $3.46.')).toBeVisible();
   await sb(page).getByRole('tab', { name: 'Automate' }).click();
   await sb(page).getByRole('button', { name: 'Start Self-Share' }).click();
   await expect.poll(async () => (await fx(page)).captchaShown, { timeout: 30_000 }).toBe(1);
-  await expect(sb(page).getByRole('alert').filter({ hasText: 'CAPTCHA Detected - Solving with 2Captcha' })).toBeVisible({ timeout: 2000 });
+  await expect(sb(page).getByRole('alert').filter({ hasText: 'CAPTCHA Detected - Solve to Resume' })).toBeVisible({ timeout: 2000 });
+  await page.waitForTimeout(3000);
+  const paused = await fx(page);
+  expect(paused.captchaToken).toBe('');
+  expect(paused.shares).toHaveLength(2);
+  expect(netLog.some((r) => /captcha/i.test(new URL(r.url).hostname))).toBe(false);
+  await page.locator('#fx-solve').click();
   await expect(sb(page).locator('.cp-status')).toContainText('finished. 5 done', { timeout: 60_000 });
-  const state = await fx(page);
-  expect(state.captchaToken).toBe('FAKE_TOKEN_7001');
-  expect(state.shares).toHaveLength(5);
-  await expect(sb(page).getByRole('log', { name: 'Activity feed' })).toContainText('2Captcha returned a solution: submitted to the page');
+  expect((await fx(page)).shares).toHaveLength(5);
 });
 
 test('QA 4.3 / AI-05: across every BYOK flow, keys reach only their own provider host and never the licensing Worker', async ({ context, serviceWorker, netLog }) => {
@@ -215,9 +215,6 @@ test('QA 4.3 / AI-05: across every BYOK flow, keys reach only their own provider
   await expect(sb(page).getByText('Verified & Ready: Anthropic Claude (claude-haiku-5-5).')).toBeVisible();
   await saveKey(page, 'Google Gemini', TEST_KEYS.gemini);
   await expect(sb(page).getByText('Verified & Ready: Google Gemini (gemini-2.5-flash).')).toBeVisible();
-  await sb(page).getByLabel('2Captcha API key').fill(TEST_KEYS.captcha);
-  await sb(page).getByRole('button', { name: 'Save & Check Balance' }).click();
-  await expect(sb(page).getByText('2Captcha key verified.', { exact: false })).toBeVisible();
   await sb(page).getByLabel('License key').fill('LTD_VALID_3DEV');
   await sb(page).getByRole('button', { name: 'Activate Lifetime Pro' }).click();
   await expect(sb(page).locator('.cp-badge')).toHaveText('PRO LIFETIME');
@@ -230,7 +227,6 @@ test('QA 4.3 / AI-05: across every BYOK flow, keys reach only their own provider
     [TEST_KEYS.openai]: 'api.openai.com',
     [TEST_KEYS.anthropic]: 'api.anthropic.com',
     [TEST_KEYS.gemini]: 'generativelanguage.googleapis.com',
-    [TEST_KEYS.captcha]: 'api.2captcha.com',
   };
   const workerHost = new URL(E2E_WORKER_ORIGIN).hostname;
   let seen = 0;
@@ -243,6 +239,6 @@ test('QA 4.3 / AI-05: across every BYOK flow, keys reach only their own provider
       expect(new URL(r.url).search).not.toContain(key);
     }
   }
-  expect(seen).toBe(5); // 3 verifies, 1 balance check, 1 optimize
+  expect(seen).toBe(4); // 3 verifies, 1 optimize
   expect(netLog.some((r) => new URL(r.url).hostname === workerHost)).toBe(true);
 });

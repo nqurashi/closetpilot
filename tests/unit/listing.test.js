@@ -3,11 +3,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyAiJob, listingIdFromPath, scrapeListing } from '../../extension/src/content/poshmark/listing.js';
 import { TOOLS_ID, installListingTools } from '../../extension/src/content/poshmark/listing-tools.js';
-import { readSitekey } from '../../extension/src/content/lib/captcha.js';
-import { CAPTCHA_TOKEN_TAG, findRecaptchaCallbacks } from '../../extension/src/content/lib/captcha-bridge.js';
-import { injectCaptchaToken, setNativeInputValue } from '../../extension/src/content/lib/actions.js';
+import { dismissPopup, setNativeInputValue } from '../../extension/src/content/lib/actions.js';
 import { POSHMARK_LIST } from '../../extension/src/selectors/poshmark.js';
-import { CAPTCHA_RESPONSE, CAPTCHA_SITEKEY } from '../../extension/src/selectors/common.js';
 import { validate } from '../../extension/src/selectors/registry.js';
 
 const LISTING_HTML = `
@@ -37,8 +34,8 @@ function mount(html) {
 }
 
 describe('selectors', () => {
-  it('new listing, edit and CAPTCHA selectors are valid', () => {
-    expect(validate([...POSHMARK_LIST, CAPTCHA_SITEKEY, CAPTCHA_RESPONSE])).toEqual([]);
+  it('new listing and edit selectors are valid', () => {
+    expect(validate([...POSHMARK_LIST])).toEqual([]);
   });
 });
 
@@ -166,31 +163,17 @@ describe('in-page buttons (AI-06, AI-09)', () => {
   });
 });
 
-describe('CAPTCHA token plumbing (PACE-07)', () => {
-  it('reads the site key from data-sitekey or the iframe k parameter', () => {
-    mount('<div class="g-recaptcha" data-sitekey="6LcABCDEFGHIJKLMNOP"></div>');
-    expect(readSitekey()).toBe('6LcABCDEFGHIJKLMNOP');
-    document.body.replaceChildren();
-    mount('<iframe src="https://www.google.com/recaptcha/api2/anchor?ar=1&k=6LcQRSTUVWXYZ012345&co=x"></iframe>');
-    expect(readSitekey()).toBe('6LcQRSTUVWXYZ012345');
-    document.body.replaceChildren();
-    mount('<div data-sitekey="bad key!"></div>');
-    expect(readSitekey()).toBeNull();
-  });
-
-  it('writes the token into the response field and posts it to the page bridge', () => {
-    mount('<textarea name="g-recaptcha-response" id="g-recaptcha-response"></textarea>');
-    const posted = vi.spyOn(window, 'postMessage');
-    expect(injectCaptchaToken('TOKEN_1')).toBe(1);
-    expect(/** @type {HTMLTextAreaElement} */ (document.querySelector('textarea')).value).toBe('TOKEN_1');
-    expect(posted).toHaveBeenCalledWith({ tag: CAPTCHA_TOKEN_TAG, token: 'TOKEN_1' }, window.location.origin);
-    posted.mockRestore();
-  });
-
-  it('finds the page reCAPTCHA callbacks in nested config', () => {
-    const fn = () => {};
-    const cfg = { clients: { 0: { a: { b: { callback: fn, sitekey: 'k' } } }, 1: { x: { callback: 'onDone' } } } };
-    expect(findRecaptchaCallbacks(cfg)).toEqual([fn, 'onDone']);
-    expect(findRecaptchaCallbacks(undefined)).toEqual([]);
+describe('dismissPopup (PM-07)', () => {
+  it('sends Escape to the focused element and a click to empty page background, nothing else', () => {
+    mount('<button id="menu-btn">...</button><div class="menu"><button id="otl" disabled>Offer to Likers</button></div>');
+    /** @type {string[]} */
+    const seen = [];
+    document.addEventListener('keydown', (e) => seen.push(`keydown:${e.key}`), true);
+    document.addEventListener('click', (e) => seen.push(`click:${/** @type {Element} */ (e.target).tagName}`), true);
+    const menuClicks = vi.fn();
+    document.getElementById('menu-btn')?.addEventListener('click', menuClicks);
+    dismissPopup();
+    expect(seen).toEqual(['keydown:Escape', 'click:BODY']);
+    expect(menuClicks).not.toHaveBeenCalled();
   });
 });

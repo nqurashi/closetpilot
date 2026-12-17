@@ -1,4 +1,4 @@
-// BYOK AI providers and the 2Captcha service: the only place model ids, endpoints and key links live (AI-01..03).
+// BYOK AI providers: the only place model ids, endpoints and key links live (AI-01..03).
 // Model ids must be checked live before each release (AI-03). Calls are made only by the service worker.
 
 /** Test builds (pnpm build:harness) point every provider at the client's local mock API. Empty in release. */
@@ -71,21 +71,6 @@ export function providerUrl(id) {
   return `${p.origin}/v1/messages`;
 }
 
-export const CAPTCHA_SERVICE = Object.freeze({
-  label: '2Captcha',
-  origin: 'https://api.2captcha.com',
-  keyUrl: 'https://2captcha.com/enterpage',
-  /** Poll interval and overall limit for one solve (PACE-07 target 15 to 45 s). */
-  pollMs: 5000,
-  firstPollMs: 10000,
-  timeoutMs: 120_000,
-});
-
-/** @param {'createTask' | 'getTaskResult' | 'getBalance'} method */
-export function captchaUrl(method) {
-  return API_BASE ? `${API_BASE}/mock/2captcha/${method}` : `${CAPTCHA_SERVICE.origin}/${method}`;
-}
-
 /** Title limit for Poshmark (and the cross-list targets). */
 export const TITLE_MAX = 80;
 export const DESCRIPTION_MAX = 1500;
@@ -102,12 +87,4 @@ export const AI_ERRORS = Object.freeze({
   badOutput: 'The AI reply was not in the expected format. Try again.',
   noKey: 'Add and verify an API key in the BYOK & Key tab first.',
   blocked: 'The AI provider declined this listing text. Edit the text and try again.',
-});
-
-export const CAPTCHA_ERRORS = Object.freeze({
-  invalidKey: 'Invalid 2Captcha key or zero balance',
-  network: 'Could not reach 2Captcha. Check your internet connection and try again.',
-  timeout: '2Captcha did not return a solution in time.',
-  unsolvable: '2Captcha could not solve this CAPTCHA.',
-  noKey: 'No 2Captcha key saved.',
 });

@@ -53,7 +53,7 @@ describe('regions (PM-16)', () => {
   it('picks the fee table by host', () => {
     expect(poshmarkRegion('poshmark.com').id).toBe('US');
     expect(poshmarkRegion('poshmark.ca').id).toBe('CA');
-    expect(poshmarkRegion('poshmark.com.au').id).toBe('AU');
+    expect(Object.keys(POSHMARK_REGIONS)).toEqual(['US', 'CA']);
     expect(poshmarkRegion('poshmark.mock').id).toBe('US');
   });
 

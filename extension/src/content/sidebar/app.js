@@ -7,6 +7,7 @@ import { formatDiagReport } from '../lib/diag-report.js';
 import { copyText } from './clipboard.js';
 import { h, setText } from './h.js';
 import { SIDEBAR_CSS } from './styles.js';
+import { APP_NAME } from '../../config/brand.js';
 
 export const ROOT_ID = 'cp-sidebar-root';
 export const TABS = /** @type {const} */ ([
@@ -62,13 +63,13 @@ export async function mountSidebar(runtime, opts = {}) {
   const badge = h('span', { class: 'cp-badge cp-badge-free', text: `FREE TIER (${FREE_DAILY_LIMIT}/DAY)` });
   const minBtn = h('button', {
     class: 'cp-icon-btn',
-    attrs: { type: 'button', 'aria-label': 'Minimize ClosetPilot', 'aria-expanded': 'true', 'aria-controls': 'cp-body' },
+    attrs: { type: 'button', 'aria-label': `Minimize ${APP_NAME}`, 'aria-expanded': 'true', 'aria-controls': 'cp-body' },
     text: '_',
   });
   const header = h('div', { class: 'cp-header' }, [
     h('div', { class: 'cp-brand' }, [
       h('span', { class: 'cp-logo', attrs: { 'aria-hidden': 'true' }, text: 'CP' }),
-      h('div', {}, [h('h2', { class: 'cp-title', text: 'ClosetPilot' }), badge]),
+      h('div', {}, [h('h2', { class: 'cp-title', text: APP_NAME }), badge]),
     ]),
     minBtn,
   ]);
@@ -84,7 +85,7 @@ export async function mountSidebar(runtime, opts = {}) {
   const tabBtns = {};
   /** @type {Record<string, HTMLDivElement>} */
   const panels = {};
-  const tablist = h('div', { class: 'cp-tabs', attrs: { role: 'tablist', 'aria-label': 'ClosetPilot sections' } });
+  const tablist = h('div', { class: 'cp-tabs', attrs: { role: 'tablist', 'aria-label': `${APP_NAME} sections` } });
   for (const t of TABS) {
     const btn = h('button', {
       class: 'cp-tab',
@@ -148,7 +149,7 @@ export async function mountSidebar(runtime, opts = {}) {
 
   const riskBtn = h('button', { class: 'cp-btn cp-btn-primary', text: 'I understand, continue', attrs: { type: 'button' } });
   const riskNotice = h('div', { class: 'cp-notice cp-hidden', attrs: { role: 'region', 'aria-label': 'Safety notice' } }, [
-    h('p', { text: 'Safety notice: bulk automation and CAPTCHA solving may go against marketplace terms and can lead to account limits. ClosetPilot paces every action like a person and stops on CAPTCHAs and rate limits, but you use it at your own risk.' }),
+    h('p', { text: `Safety notice: bulk automation may go against marketplace terms and can lead to account limits. ${APP_NAME} paces every action like a person and stops on CAPTCHAs and rate limits, but you use it at your own risk.` }),
     riskBtn,
   ]);
   riskBtn.addEventListener('click', async () => {
@@ -222,7 +223,7 @@ export async function mountSidebar(runtime, opts = {}) {
     h('h3', { class: 'cp-section-title', text: 'Diagnostics' }),
     h('p', {
       class: 'cp-help-text',
-      text: 'Checks that ClosetPilot can find the page elements it needs here. Use it if an action stops with "page element not found". Copy report gives a text you can paste to support: it lists element names and page structure only, never your listings, messages or keys.',
+      text: `Checks that ${APP_NAME} can find the page elements it needs here. Use it if an action stops with "page element not found". Copy report gives a text you can paste to support: it lists element names and page structure only, never your listings, messages or keys.`,
     }),
     h('div', { class: 'cp-row' }, [diagBtn, reportBtn]),
     diagInfo,
@@ -280,7 +281,7 @@ export async function mountSidebar(runtime, opts = {}) {
 
   // ---------- assemble ----------
   const body = h('div', { id: 'cp-body' }, [alertList, tablist, ...TABS.map((t) => panels[t.id])]);
-  const shell = h('section', { class: 'cp-shell', attrs: { 'aria-label': 'ClosetPilot sidebar' } }, [header, banner, body]);
+  const shell = h('section', { class: 'cp-shell', attrs: { 'aria-label': `${APP_NAME} sidebar` } }, [header, banner, body]);
   shadow.append(shell);
 
   const features = /** @type {Feature[]} */ (opts.features ?? []).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -297,7 +298,7 @@ export async function mountSidebar(runtime, opts = {}) {
     minimized = v;
     body.classList.toggle('cp-hidden', v);
     minBtn.setAttribute('aria-expanded', String(!v));
-    minBtn.setAttribute('aria-label', v ? 'Expand ClosetPilot' : 'Minimize ClosetPilot');
+    minBtn.setAttribute('aria-label', v ? `Expand ${APP_NAME}` : `Minimize ${APP_NAME}`);
     setText(minBtn, v ? '+' : '_');
     saveUi();
   }

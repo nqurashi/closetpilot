@@ -71,7 +71,7 @@ export function createChromeMock() {
       onClicked: { addListener: vi.fn() },
     },
     runtime: {
-      getManifest: () => ({ version: '1.0.0', content_scripts: [{ matches: ['https://poshmark.com/*', 'https://poshmark.ca/*', 'https://poshmark.com.au/*'] }] }),
+      getManifest: () => ({ version: '1.0.0', content_scripts: [{ matches: ['https://poshmark.com/*', 'https://poshmark.ca/*'] }] }),
       sendMessage: vi.fn(),
       onMessage: {
         addListener: (/** @type {any} */ fn) => messageListeners.add(fn),

@@ -28,7 +28,6 @@ All Poshmark selectors are **unverified** until checked read-only on a live clos
 |---|---|
 | Supplied Technical Spec / Starter Codebase | closet tile, share button, share to followers, title, price, cover link, size, brand, CAPTCHA |
 | Client's mock harness (Dec 2026), marked "mock" | share to party, tile menu, Offer to Likers entry, offer modal, offer price, free shipping, send offer, offer error, "slow down" notice, listing page fields (title, price, brand, size, condition, description, images), Edit listing form fields (form, title, description, brand, size, price, condition) |
-| reCAPTCHA standard markup (`selectors/common.js`) | CAPTCHA sitekey (`[data-sitekey]`, iframe `k=`), CAPTCHA response field (`g-recaptcha-response`) |
 | No source (guess, optional) | original price (`.td--lt`): the CSV cell stays empty if it is not found |
 
 Optional selectors (size, brand, original price, listing condition and the edit form's brand, size, price, condition) never pause a run: a missing one leaves the CSV cell or the AI prompt field empty. The AI apply job needs the edit form, title and description: if one is missing it stops with the selector name and writes nothing.

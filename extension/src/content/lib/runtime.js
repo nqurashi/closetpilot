@@ -6,8 +6,7 @@ import { KEYS } from '../../shared/storage-keys.js';
 import { health, pageHints } from '../../selectors/registry.js';
 import { CAPTCHA, PAGE_HINT_ATTRS } from '../../selectors/common.js';
 import { ActivityLog } from './activity.js';
-import * as byok from './byok.js';
-import { readSitekey, watchCaptcha } from './captcha.js';
+import { watchCaptcha } from './captcha.js';
 import { playChime } from './chime.js';
 import { Emitter } from './emitter.js';
 import { listenNetStatus } from './net-shared.js';
@@ -104,69 +103,32 @@ export function createRuntime(config) {
   queue.on('clearAlert', clearAlert);
   queue.on('usage', (u) => bus.emit('usage', u));
 
-  // CAPTCHA (P1-PM-04, P1-PM-05): during a run, pause before the next action and badge the tab. With a verified
-  // 2Captcha key the challenge is solved automatically (PACE-07); otherwise, or if that fails, chime and ask the
-  // user to solve it. The run resumes by itself once the challenge is gone. While idle a CAPTCHA is just part of
-  // normal browsing, so nothing is shown.
+  // CAPTCHA (P1-PM-04, P1-PM-05): during a run, pause before the next action, badge the tab, chime and ask the
+  // user to solve it. ClosetPilot never solves a CAPTCHA itself. The run resumes by itself once the challenge is
+  // gone. While idle a CAPTCHA is just part of normal browsing, so nothing is shown.
   let captchaActive = false;
   let captchaAlerted = false;
   /** When a CAPTCHA last appeared (ms), so a job can tell it was blocked even if it is already solved. */
   let lastCaptchaAt = 0;
-  let solveAttempt = 0;
-  /** @param {string} [why] shown when auto-solve was tried and failed */
-  const askUser = (why) => {
+  const askUser = () => {
     setAlert({
       id: 'captcha',
       level: 'warning',
       title: 'CAPTCHA Detected - Solve to Resume',
-      text: `${why ? `${why} ` : ''}Automation is paused. Solve the CAPTCHA on the page and it will continue by itself.`,
+      text: 'Automation is paused. Solve the CAPTCHA on the page and it will continue by itself.',
     });
     queue.emit('status', { phase: 'paused', text: 'CAPTCHA Detected - Solve to Resume' });
-    log(why ? `CAPTCHA auto-solve failed: ${why}` : 'CAPTCHA detected: paused', 'warn');
+    log('CAPTCHA detected: paused', 'warn');
     playChime();
-  };
-  const autoSolve = async () => {
-    const attempt = ++solveAttempt;
-    const stillOn = () => attempt === solveAttempt && captchaActive && captchaAlerted;
-    const sitekey = readSitekey();
-    const view = sitekey ? await byok.getAiView().catch(() => null) : null;
-    if (!stillOn()) return;
-    if (!sitekey || !view?.captcha.saved || (view.captcha.error && !view.captcha.verified)) {
-      askUser();
-      return;
-    }
-    setAlert({
-      id: 'captcha',
-      level: 'info',
-      title: 'CAPTCHA Detected - Solving with 2Captcha',
-      text: 'Automation is paused while 2Captcha solves it (usually 15 to 45 seconds). It continues by itself.',
-    });
-    queue.emit('status', { phase: 'paused', text: 'Solving CAPTCHA with 2Captcha...' });
-    log('CAPTCHA detected: solving with 2Captcha', 'warn');
-    const r = await byok.solveCaptcha(sitekey).catch((e) => ({ ok: false, token: '', message: e instanceof Error ? e.message : String(e) }));
-    if (!stillOn()) return;
-    if (!r.ok || !r.token) {
-      askUser(r.message);
-      return;
-    }
-    if (!queue.submitCaptchaToken(r.token)) {
-      askUser('The CAPTCHA on this page has no answer field ClosetPilot can fill.');
-      return;
-    }
-    log('2Captcha returned a solution: submitted to the page');
-    // Give the page time to accept it; if the challenge is still there, fall back to the user.
-    await new Promise((res) => setTimeout(res, 15_000));
-    if (stillOn()) askUser('The page did not accept the 2Captcha solution.');
   };
   const applyCaptcha = () => {
     if (captchaActive && queue.running && !captchaAlerted) {
       captchaAlerted = true;
       queue.pause('captcha', 'CAPTCHA Detected - Solve to Resume');
       void sendToBackground(MSG.CAPTCHA_ALERT, { active: true }).catch(() => {});
-      void autoSolve();
+      askUser();
     } else if (!captchaActive && captchaAlerted) {
       captchaAlerted = false;
-      solveAttempt++;
       clearAlert('captcha');
       void sendToBackground(MSG.CAPTCHA_ALERT, { active: false }).catch(() => {});
       log('CAPTCHA cleared: resuming');
@@ -183,7 +145,6 @@ export function createRuntime(config) {
     if (st.status === 'running') applyCaptcha();
     else if (st.status !== 'paused' && captchaAlerted) {
       captchaAlerted = false;
-      solveAttempt++;
       clearAlert('captcha');
       void sendToBackground(MSG.CAPTCHA_ALERT, { active: false }).catch(() => {});
     }
