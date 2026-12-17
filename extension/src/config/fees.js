@@ -3,7 +3,7 @@
 
 /**
  * @typedef {object} PoshmarkRegion
- * @property {'US' | 'CA' | 'AU'} id
+ * @property {'US' | 'CA'} id
  * @property {string} currency
  * @property {number} rate commission on the sale (offer) price
  * @property {number} flatFee flat commission below `flatUnder`
@@ -13,7 +13,7 @@
  * @property {string} source where the numbers come from
  */
 
-/** @type {Readonly<Record<'US' | 'CA' | 'AU', PoshmarkRegion>>} */
+/** @type {Readonly<Record<'US' | 'CA', PoshmarkRegion>>} */
 export const POSHMARK_REGIONS = Object.freeze({
   US: Object.freeze({
     id: 'US',
@@ -35,16 +35,6 @@ export const POSHMARK_REGIONS = Object.freeze({
     minOffer: 3,
     source: 'Poshmark Canada public fee page, unverified (TODO(owner) Q3)',
   }),
-  AU: Object.freeze({
-    id: 'AU',
-    currency: 'AUD',
-    rate: 0.2,
-    flatFee: 3.95,
-    flatUnder: 20,
-    freeShippingDiscount: null,
-    minOffer: 3,
-    source: 'Unverified, same structure as Canada (TODO(owner) Q3)',
-  }),
 });
 
 /**
@@ -54,7 +44,6 @@ export const POSHMARK_REGIONS = Object.freeze({
 export function poshmarkRegion(hostname) {
   const host = hostname.toLowerCase();
   if (host === 'poshmark.ca' || host.endsWith('.poshmark.ca')) return POSHMARK_REGIONS.CA;
-  if (host === 'poshmark.com.au' || host.endsWith('.poshmark.com.au')) return POSHMARK_REGIONS.AU;
   return POSHMARK_REGIONS.US;
 }
 

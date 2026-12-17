@@ -1,11 +1,10 @@
-// BYOK settings and calls (AI-01..05, AI-07, AI-11, PACE-07), service worker side. The page only ever gets
+// BYOK settings and calls (AI-01..05, AI-07), service worker side. The page only ever gets
 // `saved: true/false` and a status: never a key, never a masked key, never provider error text (AI-05).
-import { AI_ERRORS, CAPTCHA_ERRORS, CAPTCHA_SERVICE, DEFAULT_PROVIDER, PROVIDERS, PROVIDER_IDS, isProviderId } from '../config/providers.js';
+import { AI_ERRORS, DEFAULT_PROVIDER, PROVIDERS, PROVIDER_IDS, isProviderId } from '../config/providers.js';
 import * as store from '../shared/storage.js';
 import { KEYS } from '../shared/storage-keys.js';
 import { soldCompsUrl } from '../shared/comps.js';
 import { AiError, optimizeListing, verifyKey } from './ai.js';
-import { CaptchaError, getBalance, solveRecaptcha, validPageUrl, validSitekey } from './captcha-solver.js';
 import { createLock } from './lock.js';
 
 /** @typedef {import('../config/providers.js').ProviderId} ProviderId */
@@ -16,7 +15,6 @@ import { createLock } from './lock.js';
  * @typedef {object} AiView
  * @property {ProviderId} provider selected provider
  * @property {Array<{ id: ProviderId, label: string, model: string, keyUrl: string, keyHint: string, recommended: string, saved: boolean, verified: boolean, checkedAt: number, error: string }>} providers
- * @property {{ saved: boolean, verified: boolean, checkedAt: number, balance: number | null, error: string, keyUrl: string }} captcha
  */
 
 const withLock = createLock();
@@ -53,7 +51,7 @@ function aiMessage(reason) {
 
 /** @returns {Promise<AiView>} */
 export async function getAiView() {
-  const [s, captchaKey, cs] = await Promise.all([load(), store.get(KEYS.CAPTCHA_KEY), store.get(KEYS.CAPTCHA_STATUS)]);
+  const s = await load();
   return {
     provider: s.provider,
     providers: PROVIDER_IDS.map((id) => {
@@ -73,14 +71,6 @@ export async function getAiView() {
         error: saved && st && !st.ok ? aiMessage(st.reason) : '',
       };
     }),
-    captcha: {
-      saved: Boolean(captchaKey),
-      verified: Boolean(captchaKey) && Boolean(cs?.ok),
-      checkedAt: Number(cs?.at) || 0,
-      balance: typeof cs?.balance === 'number' ? cs.balance : null,
-      error: captchaKey && cs && !cs.ok ? captchaMessage(String(cs.reason ?? '')) : '',
-      keyUrl: CAPTCHA_SERVICE.keyUrl,
-    },
   };
 }
 
@@ -181,74 +171,6 @@ export async function optimize(listing, opts = {}) {
       });
     }
     return { ok: false, reason, message: aiMessage(reason) || AI_ERRORS.unavailable };
-  }
-}
-
-/** @param {string} reason */
-function captchaMessage(reason) {
-  if (reason === 'zero_balance') return 'Your 2Captcha balance is $0.00. Add funds at 2captcha.com to use auto-solve.';
-  if (reason === 'invalid_key') return CAPTCHA_ERRORS.invalidKey;
-  if (reason === 'network') return CAPTCHA_ERRORS.network;
-  return '';
-}
-
-/**
- * Save the 2Captcha key and check its balance (AI-11).
- * @param {unknown} rawKey
- * @param {{ fetchImpl?: typeof fetch, now?: () => number }} [opts]
- */
-export function saveCaptchaKey(rawKey, opts = {}) {
-  return withLock(async () => {
-    const key = String(rawKey ?? '').trim();
-    if (!/^[A-Za-z0-9_-]{16,128}$/.test(key)) return { ok: false, message: 'That does not look like a 2Captcha key (32 letters and digits).', view: await getAiView() };
-    await store.set(KEYS.CAPTCHA_KEY, key);
-    const at = (opts.now ?? Date.now)();
-    try {
-      const balance = await getBalance(key, opts);
-      await store.set(KEYS.CAPTCHA_STATUS, { ok: true, at, balance, reason: '' });
-      return {
-        ok: true,
-        message: balance === null ? '2Captcha key saved.' : `2Captcha key verified. Balance: $${balance.toFixed(2)}.`,
-        view: await getAiView(),
-      };
-    } catch (e) {
-      const reason = e instanceof CaptchaError ? e.reason : 'network';
-      await store.set(KEYS.CAPTCHA_STATUS, { ok: false, at, balance: null, reason });
-      return { ok: false, message: captchaMessage(reason) || CAPTCHA_ERRORS.network, view: await getAiView() };
-    }
-  });
-}
-
-export function removeCaptchaKey() {
-  return withLock(async () => {
-    await store.remove(KEYS.CAPTCHA_KEY);
-    await store.remove(KEYS.CAPTCHA_STATUS);
-    return { ok: true, message: '2Captcha key removed. CAPTCHAs will pause automation for you to solve.', view: await getAiView() };
-  });
-}
-
-/**
- * Solve a reCAPTCHA for the sender's page (PACE-07). Returns the token to the content script, which writes it into
- * the page's response field.
- * @param {any} p `{ sitekey, pageUrl }`
- * @param {chrome.runtime.MessageSender} [sender]
- * @param {{ fetchImpl?: typeof fetch, sleep?: (ms: number) => Promise<void>, now?: () => number }} [opts]
- */
-export async function solveCaptcha(p, sender, opts = {}) {
-  const key = await store.get(KEYS.CAPTCHA_KEY);
-  if (!key) return { ok: false, reason: 'no_key', message: CAPTCHA_ERRORS.noKey };
-  // Solve only for the page that asked (its own URL), never an arbitrary site.
-  const pageUrl = sender?.tab?.url ?? sender?.url ?? p?.pageUrl;
-  if (!validSitekey(p?.sitekey) || !validPageUrl(pageUrl)) return { ok: false, reason: 'bad_input', message: CAPTCHA_ERRORS.unsolvable };
-  try {
-    const token = await solveRecaptcha({ key, sitekey: p.sitekey, pageUrl, ...opts });
-    return { ok: true, reason: '', message: '', token };
-  } catch (e) {
-    const reason = e instanceof CaptchaError ? e.reason : 'network';
-    if (reason === 'invalid_key' || reason === 'zero_balance') {
-      await store.set(KEYS.CAPTCHA_STATUS, { ok: false, at: Date.now(), balance: null, reason });
-    }
-    return { ok: false, reason, message: e instanceof Error ? e.message : CAPTCHA_ERRORS.unsolvable };
   }
 }
 

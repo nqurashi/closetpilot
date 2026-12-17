@@ -109,7 +109,7 @@ export const test = base.extend({
         licenseCalls.push({ path: url.pathname, body: body ?? '' });
         const res = await worker.fetch(
           new Request(url, { method: req.method(), headers: await req.allHeaders(), body: req.method() === 'GET' ? undefined : body }),
-          { LICENSE_KV: licenseKV, WEBHOOK_SECRET_TOKEN: 'e2e' },
+          { LICENSE_KV: licenseKV, STRIPE_WEBHOOK_SECRET: 'e2e' },
         );
         await route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() });
         return;

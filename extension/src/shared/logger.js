@@ -1,6 +1,7 @@
 // The only module allowed to call console.*. Never pass API keys or license keys here.
+import { APP_NAME } from '../config/brand.js';
 
-const PREFIX = '[ClosetPilot]';
+const PREFIX = `[${APP_NAME}]`;
 
 /** @param {...unknown} args */
 export function logInfo(...args) {

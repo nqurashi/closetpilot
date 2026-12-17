@@ -2,7 +2,7 @@
 // Pacing, micro-breaks, daily cap, CAPTCHA pause, rate-limit circuit breaker, missing-selector pause and Stop
 // are implemented once here. Engines only describe what to do per item, using the gated `ctx` helpers.
 import { resolveAll } from '../../selectors/registry.js';
-import { humanClick, injectCaptchaToken, setNativeInputValue } from './actions.js';
+import { dismissPopup, humanClick, setNativeInputValue } from './actions.js';
 import { waitForGone, waitForSelector } from './dom.js';
 import { Emitter } from './emitter.js';
 import {
@@ -48,6 +48,7 @@ const ACTIVE = ['running', 'paused'];
  * @property {(def: import('../../selectors/registry.js').SelectorDef, opts?: { timeoutMs?: number, root?: Document | Element }) => Promise<Element>} find
  * @property {(def: import('../../selectors/registry.js').SelectorDef, root?: ParentNode) => Element[]} findAll
  * @property {(el: Element) => Promise<void>} click paced, gated human click
+ * @property {() => Promise<void>} dismiss gated: Escape plus a click on empty page background (closes an open menu)
  * @property {(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, value: string) => Promise<void>} setValue
  * @property {(count?: number) => Promise<import('../../shared/messages.js').UsageReply & { allowed: boolean }>} consumeShare
  * @property {(el: Element, timeoutMs?: number) => Promise<boolean>} waitGone true once el is removed or hidden
@@ -232,17 +233,6 @@ export class QueueRunner extends Emitter {
   }
 
   /**
-   * Hand a 2Captcha token to the page while this run is paused for a CAPTCHA (PACE-07). Not an action of the
-   * run itself: it answers the challenge that paused it. Returns the number of response fields written.
-   * @param {string} token
-   * @returns {number}
-   */
-  submitCaptchaToken(token) {
-    if (this.pauseReason !== 'captcha' || typeof token !== 'string' || !token) return 0;
-    return injectCaptchaToken(token);
-  }
-
-  /**
    * Rate-limit circuit breaker tripped: halt the run immediately (PACE-09).
    * @param {{ until: number, status: number }} state
    */
@@ -326,6 +316,10 @@ export class QueueRunner extends Emitter {
       setValue: async (el, value) => {
         await this.gate();
         setNativeInputValue(el, value);
+      },
+      dismiss: async () => {
+        await this.gate();
+        dismissPopup();
       },
       consumeShare: async (count = 1) => {
         const usage = await this.deps.consumeShare(count);

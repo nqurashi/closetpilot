@@ -37,10 +37,14 @@ export function listFiles(dir, base = dir) {
  * @param {{
  *   outDir: string, zipPath?: string, workerOrigin?: string,
  *   paceScale?: number, harness?: boolean,
- * }} opts paceScale and harness are for test builds only: a build that writes the store zip must use neither.
+ * }} opts paceScale and harness are for test builds only: a build that writes the store zip must use neither,
+ *   and it must have the licensing Worker origin (otherwise activation could never work and the host is missing).
  */
 export async function buildExtension({ outDir, zipPath, workerOrigin, paceScale = 1, harness = false }) {
   if (zipPath && (paceScale !== 1 || harness)) throw new Error('A release build (zip) must use real pacing and the production manifest');
+  if (zipPath && !workerOrigin) {
+    throw new Error('A release build (zip) needs CP_WORKER_ORIGIN, the exact https origin of the licensing Worker, for example CP_WORKER_ORIGIN=https://license.example.com pnpm build');
+  }
   if (!(paceScale > 0 && paceScale <= 1)) throw new Error(`paceScale must be in (0, 1], got ${paceScale}`);
   const originOk = harness ? /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$|^https:\/\/[a-z0-9.-]+$/ : /^https:\/\/[a-z0-9.-]+$/;
   if (workerOrigin && !originOk.test(workerOrigin)) {

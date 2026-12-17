@@ -33,12 +33,6 @@ export const MSG = Object.freeze({
   AI_KEY_REMOVE: 'CP_AI_KEY_REMOVE',
   /** content -> background: optimise a listing. Payload `{ title, brand, description, ... }`. Reply `{ ok, title, description, message }`. */
   AI_OPTIMIZE: 'CP_AI_OPTIMIZE',
-  /** content -> background: save the 2Captcha key and check the balance. Payload `{ key }`. Reply {@link AiResult}. */
-  CAPTCHA_KEY_SAVE: 'CP_CAPTCHA_KEY_SAVE',
-  /** content -> background: delete the 2Captcha key. Reply {@link AiResult}. */
-  CAPTCHA_KEY_REMOVE: 'CP_CAPTCHA_KEY_REMOVE',
-  /** content -> background: solve the reCAPTCHA on the sender's page. Payload `{ sitekey }`. Reply `{ ok, token, message }`. */
-  CAPTCHA_SOLVE: 'CP_CAPTCHA_SOLVE',
   /** content -> background: open eBay sold comps for a title in a background tab. Payload `{ title }`. */
   COMPS_OPEN: 'CP_COMPS_OPEN',
 });
@@ -60,9 +54,6 @@ export const TO_BACKGROUND = Object.freeze([
   MSG.AI_KEY_SAVE,
   MSG.AI_KEY_REMOVE,
   MSG.AI_OPTIMIZE,
-  MSG.CAPTCHA_KEY_SAVE,
-  MSG.CAPTCHA_KEY_REMOVE,
-  MSG.CAPTCHA_SOLVE,
   MSG.COMPS_OPEN,
 ]);
 

@@ -1,8 +1,5 @@
 // The ONLY module allowed to click or dispatch events on marketplace elements (lint-enforced).
 // Only the queue runner imports it, so every marketplace action passes the pacing engine (PACE-01).
-import { CAPTCHA_RESPONSE } from '../../selectors/common.js';
-import { resolveAll } from '../../selectors/registry.js';
-import { CAPTCHA_TOKEN_TAG } from './captcha-bridge.js';
 
 /**
  * Human-like click: bring into view, then mousedown, mouseup, click (PACE-12).
@@ -39,16 +36,18 @@ export function setNativeInputValue(el, value) {
 }
 
 /**
- * Hand a 2Captcha token to the page (PACE-07): write it into every reCAPTCHA response field, then ask the
- * MAIN-world bridge to call the page's own reCAPTCHA callback.
- * @param {string} token
+ * Close an open dropdown or popover the way a person would: Escape, then a click on empty page background
+ * (`body`, never a control). Used after a menu was opened for an item that is then skipped (PM-07).
  * @param {Document} [doc]
- * @returns {number} response fields written
  */
-export function injectCaptchaToken(token, doc = document) {
-  const fields = /** @type {HTMLTextAreaElement[]} */ (resolveAll(CAPTCHA_RESPONSE, doc));
-  for (const el of fields) setNativeInputValue(el, token);
-  const view = doc.defaultView ?? window;
-  view.postMessage({ tag: CAPTCHA_TOKEN_TAG, token }, view.location.origin);
-  return fields.length;
+export function dismissPopup(doc = document) {
+  const view = doc.defaultView;
+  const KE = view?.KeyboardEvent ?? KeyboardEvent;
+  const ME = view?.MouseEvent ?? MouseEvent;
+  const target = doc.activeElement ?? doc.body;
+  const key = { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true };
+  target.dispatchEvent(new KE('keydown', key));
+  target.dispatchEvent(new KE('keyup', key));
+  const opts = { bubbles: true, cancelable: true, button: 0 };
+  for (const type of ['mousedown', 'mouseup', 'click']) doc.body.dispatchEvent(new ME(type, opts));
 }

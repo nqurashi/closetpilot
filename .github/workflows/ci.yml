@@ -17,6 +17,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # The build refuses to run without a Worker origin. CI uses the repository variable when it is set,
+      # otherwise a reserved test host: the CI zip is a check artifact only, never a store upload.
+      CP_WORKER_ORIGIN: ${{ vars.CP_WORKER_ORIGIN || 'https://license.closetpilot.test' }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

@@ -3,6 +3,7 @@ import { clampCap } from '../../shared/entitlements.js';
 import * as store from '../../shared/storage.js';
 import { FREE_DAILY_LIMIT, KEYS, PRO_DEFAULT_CAP, PRO_MAX_CAP, SCHEDULE_MAX_TIMES } from '../../shared/storage-keys.js';
 import { h, setText } from './h.js';
+import { APP_NAME } from '../../config/brand.js';
 
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
@@ -103,7 +104,7 @@ export function sharingSettingsSection(runtime) {
     const onCloset = runtime.pageType() === 'closet';
     const closetUrl = onCloset ? `${location.origin}${location.pathname.replace(/\/$/, '')}` : (sched?.closetUrl ?? '');
     if (enabled.checked && !closetUrl) {
-      say('Open your closet page and save there, so ClosetPilot knows which closet to share.', 'error');
+      say(`Open your closet page and save there, so ${APP_NAME} knows which closet to share.`, 'error');
       return;
     }
     sched = { enabled: enabled.checked, times: list, closetUrl, reverse: true, pendingAt: 0 };

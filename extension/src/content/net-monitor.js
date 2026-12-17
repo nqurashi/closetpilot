@@ -2,15 +2,12 @@
 // Isolated-world scripts cannot see the page's own fetch/XHR responses, so this wraps them and reports
 // ONLY the status code and host of 429/403 responses from the marketplace itself. No bodies, no headers.
 // It is packaged code (no remote code) and holds no secrets.
-// It also hosts the CAPTCHA bridge: a 2Captcha token is handed to the page's own reCAPTCHA callback (PACE-07).
-import { installCaptchaBridge } from './lib/captcha-bridge.js';
 import { NET_EVENT_TAG, isWatchedStatus } from './lib/net-shared.js';
 
 (() => {
   const w = /** @type {any} */ (window);
   if (w.__cpNetMonitor) return;
   w.__cpNetMonitor = true;
-  installCaptchaBridge();
 
   /** @param {number} status @param {string | URL} url */
   const report = (status, url) => {

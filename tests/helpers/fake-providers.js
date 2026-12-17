@@ -1,4 +1,4 @@
-// Fake AI provider and 2Captcha endpoints for unit and e2e tests. Shapes follow the real APIs. The key decides
+// Fake AI provider endpoints for unit and e2e tests. Shapes follow the real APIs. The key decides
 // the answer: "bad" = invalid key, "zero" = no credit, "busy" = rate limited, anything else works.
 
 export const TEST_KEYS = Object.freeze({
@@ -9,13 +9,9 @@ export const TEST_KEYS = Object.freeze({
   zeroOpenai: 'sk-test-zero-openai-key-0001',
   badGemini: 'AIzaTEST-bad-gemini-key-0001',
   zeroAnthropic: 'sk-ant-test-zero-anthropic-0001',
-  captcha: '0123456789abcdef0123456789abcdef',
-  badCaptcha: 'bad0000000000000000000000000000x',
-  zeroCaptcha: 'zero000000000000000000000000000x',
 });
 
 export const AI_HOSTS = ['generativelanguage.googleapis.com', 'api.openai.com', 'api.anthropic.com'];
-export const CAPTCHA_HOST = 'api.2captcha.com';
 
 /** Read the labeled listing fields of the optimizer prompt. @param {string} prompt */
 function listingFrom(prompt) {
@@ -70,22 +66,6 @@ export function fakeProviderResponse(req) {
     if (key.includes('busy')) return { status: 429, body: { type: 'error', error: { type: 'rate_limit_error', message: 'Rate limited' } } };
     const text = body.max_tokens === 1 ? 'OK' : JSON.stringify(fakeOptimized(listingFrom(body.messages?.[0]?.content ?? '')));
     return { status: 200, body: { type: 'message', role: 'assistant', content: [{ type: 'text', text }], stop_reason: 'end_turn' } };
-  }
-  if (url.hostname === CAPTCHA_HOST) {
-    const key = String(body.clientKey ?? '');
-    const badKey = !key || key.includes('bad');
-    if (url.pathname === '/getBalance') {
-      if (badKey) return { status: 200, body: { errorId: 1, errorCode: 'ERROR_KEY_DOES_NOT_EXIST', errorDescription: 'Key does not exist' } };
-      return { status: 200, body: { errorId: 0, balance: key.includes('zero') ? 0 : 3.4567 } };
-    }
-    if (url.pathname === '/createTask') {
-      if (badKey) return { status: 200, body: { errorId: 1, errorCode: 'ERROR_KEY_DOES_NOT_EXIST' } };
-      return { status: 200, body: { errorId: 0, taskId: 7001 } };
-    }
-    if (url.pathname === '/getTaskResult') {
-      return { status: 200, body: { errorId: 0, status: 'ready', solution: { gRecaptchaResponse: `FAKE_TOKEN_${body.taskId}` } } };
-    }
-    return { status: 404, body: {} };
   }
   return null;
 }

@@ -1,6 +1,5 @@
 // CAPTCHA watcher (PACE-06): a MutationObserver reports a visible challenge immediately (< 500 ms), and its removal.
-import { CAPTCHA_SITEKEY } from '../../selectors/common.js';
-import { candidates, resolveOne } from '../../selectors/registry.js';
+import { candidates } from '../../selectors/registry.js';
 import { isVisible } from './dom.js';
 
 /**
@@ -36,22 +35,3 @@ export function watchCaptcha(def, onChange, doc = document) {
   return () => observer.disconnect();
 }
 
-/**
- * reCAPTCHA site key of the challenge on the page (PACE-07): `data-sitekey`, else the "k" parameter of the
- * challenge iframe. Null when not found or malformed.
- * @param {Document} [doc]
- * @returns {string | null}
- */
-export function readSitekey(doc = document) {
-  const hit = resolveOne(CAPTCHA_SITEKEY, doc);
-  if (!hit) return null;
-  let key = hit.el.getAttribute('data-sitekey');
-  if (!key) {
-    try {
-      key = new URL(hit.el.getAttribute('src') ?? '', doc.baseURI).searchParams.get('k');
-    } catch {
-      key = null;
-    }
-  }
-  return key && /^[\w-]{8,100}$/.test(key) ? key : null;
-}

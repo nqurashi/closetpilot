@@ -1,6 +1,7 @@
 // Plain-text Diagnostics report (ENG-02). The user pastes it into a message so a broken selector can be
 // fixed without screen sharing. It holds selector names, results and structural attribute values only:
 // no page text, no field values, no keys, no query string.
+import { APP_NAME } from '../../config/brand.js';
 
 /**
  * @typedef {object} DiagResult
@@ -21,7 +22,7 @@ export function formatDiagReport(d) {
   const stamp = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
   const found = d.results.filter((r) => r.found).length;
   const lines = [
-    'ClosetPilot diagnostics report',
+    `${APP_NAME} diagnostics report`,
     `Version: ${d.version}`,
     `Time: ${stamp} (local)`,
     `Page: ${d.host}${d.path}`,

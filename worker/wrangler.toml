@@ -12,4 +12,4 @@ binding = "LICENSE_KV"
 # and paste the returned id here.
 id = "00000000000000000000000000000000"
 
-# Secret, never committed: npx wrangler secret put WEBHOOK_SECRET_TOKEN
+# Secret, never committed: npx wrangler secret put STRIPE_WEBHOOK_SECRET (the Stripe endpoint signing secret, whsec_...)

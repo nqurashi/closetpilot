@@ -6,6 +6,7 @@ import { maskKey, planOf } from '../shared/entitlements.js';
 import * as store from '../shared/storage.js';
 import { KEYS } from '../shared/storage-keys.js';
 import { createLock } from './lock.js';
+import { APP_NAME } from '../config/brand.js';
 
 const withLock = createLock();
 const KEY_RE = /^LTD_[A-Z0-9_]{4,40}$/;
@@ -24,11 +25,11 @@ const KEY_RE = /^LTD_[A-Z0-9_]{4,40}$/;
  */
 
 export const MESSAGES = Object.freeze({
-  BAD_FORMAT: 'That does not look like a ClosetPilot key. Keys start with LTD_, for example LTD_9941A8B2.',
+  BAD_FORMAT: `That does not look like a ${APP_NAME} key. Keys start with LTD_, for example LTD_9941A8B2.`,
   INVALID_KEY: 'License key not found. Check for typos and try again.',
-  LICENSE_SUSPENDED: 'This license has been refunded or suspended, so ClosetPilot stays on the free plan.',
+  LICENSE_SUSPENDED: `This license has been refunded or suspended, so ${APP_NAME} stays on the free plan.`,
   DEVICE_LIMIT_EXCEEDED:
-    'All device slots for this license are in use. On a computer you no longer use, open ClosetPilot and click "Deactivate This Device". Or reset all devices below with your purchase email.',
+    `All device slots for this license are in use. On a computer you no longer use, open ${APP_NAME} and click "Deactivate This Device". Or reset all devices below with your purchase email.`,
   EMAIL_MISMATCH: 'That email does not match the purchase email for this license.',
   MISSING_PARAMETERS: 'Please enter your license key.',
   RATE_LIMITED: 'Too many attempts. Please wait a minute and try again.',
@@ -78,7 +79,10 @@ async function call(path, body) {
   } catch {
     // Non-JSON (proxy page, outage): treated as a server problem below.
   }
-  if (res.ok) return { ok: true, reason: '', data };
+  // Success needs a 2xx status AND a body that does not say otherwise: a proxy or a misconfigured Worker that
+  // answers 200 with `authenticated: false` must never unlock Pro.
+  if (res.ok && data && typeof data === 'object' && data.authenticated !== false) return { ok: true, reason: '', data };
+  if (res.ok) return { ok: false, reason: String(data?.reason ?? 'SERVER_ERROR'), data };
   if (res.status === 429) return { ok: false, reason: 'RATE_LIMITED', data };
   if (res.status >= 500 || !data) return { ok: false, reason: 'SERVER_ERROR', data };
   return { ok: false, reason: String(data.reason ?? data.error ?? 'SERVER_ERROR'), data };
@@ -182,6 +186,11 @@ export function resetDevices(rawKey, rawEmail) {
     }
     const r = await call(LICENSE_PATHS.resetDevices, { license_key: key, owner_email: email });
     if (!r.ok) return result(false, r.reason);
+    // The server just unbound every device, this one included: drop the local copy so the UI matches the server
+    // (otherwise this browser would keep showing Pro until the next 24 h check).
+    /** @type {StoredLicense | null} */
+    const lic = await store.get(KEYS.LICENSE);
+    if (lic && lic.key === key) await store.set(KEYS.LICENSE, null);
     return result(true, '', 'All device slots were cleared. Click "Activate Lifetime Pro" to use this browser.');
   });
 }
@@ -212,9 +221,9 @@ export function reverify(now = Date.now) {
       const status = r.reason === 'LICENSE_SUSPENDED' ? 'suspended' : r.reason === 'INVALID_KEY' ? 'invalid' : 'device_removed';
       const notice =
         status === 'suspended'
-          ? 'Your license was refunded or suspended, so ClosetPilot is back on the free plan.'
+          ? `Your license was refunded or suspended, so ${APP_NAME} is back on the free plan.`
           : status === 'invalid'
-            ? 'Your license key is no longer valid, so ClosetPilot is back on the free plan.'
+            ? `Your license key is no longer valid, so ${APP_NAME} is back on the free plan.`
             : 'This browser was removed from your license (devices were reset). Activate again to use Pro here.';
       await store.set(KEYS.LICENSE, { ...lic, status, checkedAt: now(), notice });
       return 'downgraded';

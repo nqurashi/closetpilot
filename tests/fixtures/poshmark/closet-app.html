@@ -210,6 +210,20 @@
           otl.disabled = !x.likers;
           menu.append(otl);
           anchor.after(menu);
+          // Like most dropdowns: Escape or a click outside the menu (and outside its button) closes it.
+          const close = () => {
+            menu.remove();
+            document.removeEventListener('keydown', onKey, true);
+            document.removeEventListener('click', onClick, true);
+          };
+          const onKey = (e) => {
+            if (e.key === 'Escape') close();
+          };
+          const onClick = (e) => {
+            if (!menu.contains(e.target) && e.target !== anchor) close();
+          };
+          document.addEventListener('keydown', onKey, true);
+          document.addEventListener('click', onClick, true);
         }
         function openOffer(id) {
           const x = byId.get(id);

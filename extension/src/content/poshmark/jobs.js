@@ -107,6 +107,32 @@ export function shareJob({ items, target, label, runtime }) {
 }
 
 /**
+ * Close an open tile menu: Escape and a click on empty background first, then the menu button again (it toggles
+ * on most sites). Each step is checked; a menu that will not close is logged, not fatal (the next tile's menu
+ * click replaces it on the sites seen so far).
+ * @param {import('../lib/queue.js').QueueContext} ctx
+ * @param {Element} menuButton
+ */
+async function closeTileMenu(ctx, menuButton) {
+  const open = () => {
+    const el = resolveOne(POSHMARK.offerToLikers)?.el;
+    return Boolean(el && isVisible(el));
+  };
+  const closedWithin = async (/** @type {number} */ ms) => {
+    for (let t = 0; t < ms; t += 100) {
+      if (!open()) return true;
+      await ctx.wait(100);
+    }
+    return !open();
+  };
+  await ctx.dismiss();
+  if (await closedWithin(800)) return;
+  if (menuButton.isConnected) await ctx.click(menuButton);
+  if (await closedWithin(800)) return;
+  ctx.log('The listing menu did not close by itself: continuing', 'warn');
+}
+
+/**
  * @param {{
  *   rows: import('./closet.js').ListingRow[], settings: OtlSettings,
  *   region: import('../../config/fees.js').PoshmarkRegion, runtime: JobRuntime,
@@ -130,6 +156,8 @@ export function otlJob({ rows, settings, region, runtime }) {
       await ctx.click(menu);
       const otl = await ctx.find(POSHMARK.offerToLikers, { timeoutMs: 5000 });
       if (otl instanceof HTMLButtonElement ? otl.disabled : otl.getAttribute('aria-disabled') === 'true') {
+        // Close the menu we opened, or it can sit over the next tile and block its menu button.
+        await closeTileMenu(ctx, menu);
         return { outcome: 'skipped', text: `Skipped "${short(row.title)}": no likers` };
       }
       await ctx.click(otl);

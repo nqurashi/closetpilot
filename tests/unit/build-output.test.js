@@ -13,7 +13,7 @@ let result;
 
 beforeAll(async () => {
   dir = mkdtempSync(path.join(tmpdir(), 'cp-build-'));
-  result = await buildExtension({ outDir: path.join(dir, 'ext'), zipPath: path.join(dir, 'pkg.zip') });
+  result = await buildExtension({ outDir: path.join(dir, 'ext'), zipPath: path.join(dir, 'pkg.zip'), workerOrigin: 'https://license.example.com' });
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -24,7 +24,7 @@ describe('build output (ARCH-04, ENG-04)', () => {
 
   it('writes a manifest that passes the store audit', () => {
     const manifest = JSON.parse(readFileSync(path.join(dir, 'ext/manifest.json'), 'utf8'));
-    expect(checkManifest(manifest)).toEqual([]);
+    expect(checkManifest(manifest, { workerOrigin: 'https://license.example.com' })).toEqual([]);
     expect(checkLayout(result.files, manifest)).toEqual([]);
     expect(manifest.version).toBe(result.version);
   });
@@ -72,6 +72,19 @@ describe('test builds never reach the store (M3)', () => {
     await expect(buildExtension({ outDir: out, zipPath: path.join(dir, 'bad.zip'), paceScale: 0.01 })).rejects.toThrow('real pacing');
     await expect(buildExtension({ outDir: out, zipPath: path.join(dir, 'bad.zip'), harness: true })).rejects.toThrow('production manifest');
     await expect(buildExtension({ outDir: out, paceScale: 2 })).rejects.toThrow('paceScale');
+  });
+
+  it('a release build (zip) refuses to run without the licensing Worker origin', async () => {
+    await expect(buildExtension({ outDir: path.join(dir, 'nw'), zipPath: path.join(dir, 'nw.zip') })).rejects.toThrow('CP_WORKER_ORIGIN');
+    // Test builds (no zip) may still run without one.
+    await expect(buildExtension({ outDir: path.join(dir, 'nw') })).resolves.toBeTruthy();
+  });
+
+  it('the release bundle has no CAPTCHA solver: no solver host, no solve message', () => {
+    for (const f of result.files.filter((x) => x.endsWith('.js'))) {
+      const text = readFileSync(path.join(dir, 'ext', f), 'utf8');
+      expect(text, f).not.toMatch(/2captcha|CP_CAPTCHA_SOLVE|CP_CAPTCHA_KEY_SAVE|createTask|gRecaptchaResponse/);
+    }
   });
 
   it('the release bundle keeps real pacing', () => {

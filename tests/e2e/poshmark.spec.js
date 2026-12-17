@@ -125,6 +125,8 @@ test('PM-06: a listing without likers is skipped, nothing is sent', async ({ con
   await status(page, 'Offer to Likers: finished. 2 done, 1 skipped.');
   await expect(sb(page).getByRole('log', { name: 'Activity feed' })).toContainText('no likers');
   expect((await fx(page)).offers.map((/** @type {any} */ o) => o.id)).toEqual(['fx001a1b2c3', 'fx002a1b2c3']);
+  // The menu opened for the skipped listing was closed again, so it cannot block the next tile.
+  await expect(page.locator('.menu')).toHaveCount(0);
 });
 
 test('LIC-07: Offer to Likers and Sort Mode ask for Pro on the free plan', async ({ context, serviceWorker }) => {

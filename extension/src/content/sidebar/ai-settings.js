@@ -1,11 +1,9 @@
-// "AI & CAPTCHA keys (BYOK)" section in the BYOK & Key tab (AI-01, AI-02, AI-04, AI-05, AI-11).
+// "AI keys (BYOK)" section in the BYOK & Key tab (AI-01, AI-02, AI-04, AI-05).
 // A key leaves this panel once, in the Save message, and the field is cleared at once. Nothing key-related ever
 // comes back: the service worker answers with status only.
 import * as byok from '../lib/byok.js';
 import { h, setText } from './h.js';
-
-/** @param {number} ts */
-const when = (ts) => (ts ? new Date(ts).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
+import { APP_NAME } from '../../config/brand.js';
 
 /**
  * @param {import('../lib/runtime.js').Runtime} runtime
@@ -33,23 +31,11 @@ export function aiSettingsSection(runtime) {
   const aiBadge = h('span', { class: 'cp-hidden' });
   const aiMsg = h('p', { class: 'cp-help-text', attrs: { role: 'status', 'aria-live': 'polite' } });
 
-  // ---------- 2Captcha ----------
-  const capInput = h('input', {
-    class: 'cp-input',
-    id: 'cp-captcha-key',
-    attrs: { type: 'password', autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'cp-captcha-help' },
-  });
-  const capSave = h('button', { class: 'cp-btn cp-btn-primary', text: 'Save & Check Balance', attrs: { type: 'button' } });
-  const capRemove = h('button', { class: 'cp-btn cp-btn-outline cp-hidden', text: 'Remove key', attrs: { type: 'button' } });
-  const capBadge = h('span', { class: 'cp-hidden' });
-  const capMsg = h('p', { class: 'cp-help-text', attrs: { role: 'status', 'aria-live': 'polite' } });
-  const capLink = h('a', { class: 'cp-link', text: 'Get a 2Captcha key', attrs: { href: 'https://2captcha.com/enterpage', target: '_blank', rel: 'noopener noreferrer' } });
-
   const section = h('section', { class: 'cp-ai-settings', attrs: { 'aria-labelledby': 'cp-ai-settings-title' } }, [
-    h('h3', { class: 'cp-section-title', id: 'cp-ai-settings-title', text: 'AI & CAPTCHA Keys (BYOK)' }),
+    h('h3', { class: 'cp-section-title', id: 'cp-ai-settings-title', text: 'AI Keys (BYOK)' }),
     h('p', {
       class: 'cp-help-text',
-      text: 'Use your own key. It is stored only in this browser and sent only to the provider you choose, never to ClosetPilot.',
+      text: `Use your own key. It is stored only in this browser and sent only to the provider you choose, never to ${APP_NAME}.`,
     }),
     h('p', { class: 'cp-label', id: 'cp-ai-provider-label', text: 'AI provider' }),
     radios,
@@ -57,23 +43,11 @@ export function aiSettingsSection(runtime) {
       keyLink,
       keyLabel,
       keyInput,
-      h('p', { class: 'cp-help-text', id: 'cp-ai-key-help', text: 'Paste the key, then Save & Verify. ClosetPilot sends one tiny test request.' }),
+      h('p', { class: 'cp-help-text', id: 'cp-ai-key-help', text: `Paste the key, then Save & Verify. ${APP_NAME} sends one tiny test request.` }),
       h('div', { class: 'cp-row' }, [saveBtn, removeBtn]),
       aiBadge,
       aiMsg,
     ]),
-    h('h4', { class: 'cp-subsection-title', text: '2Captcha (optional)' }),
-    h('p', {
-      class: 'cp-help-text',
-      id: 'cp-captcha-help',
-      text: 'Solves CAPTCHAs during automation so a run can continue by itself. Without a key, automation pauses for you to solve them.',
-    }),
-    capLink,
-    h('label', { class: 'cp-label', text: '2Captcha API key', attrs: { for: 'cp-captcha-key' } }),
-    capInput,
-    h('div', { class: 'cp-row' }, [capSave, capRemove]),
-    capBadge,
-    capMsg,
   ]);
 
   /** @param {HTMLElement} el @param {string} text @param {'ok' | 'error' | ''} kind */
@@ -131,12 +105,6 @@ export function aiSettingsSection(runtime) {
       if (sel.saved && !sel.verified && sel.error && !busy) say(aiMsg, sel.error, 'error');
       else if (!busy && !aiMsg.textContent) say(aiMsg, '', '');
     }
-    const c = v.captcha;
-    capInput.placeholder = c.saved ? 'Key saved. Paste a new key to replace it.' : '32 letters and digits';
-    capRemove.classList.toggle('cp-hidden', !c.saved);
-    setBadge(capBadge, c.saved, c.verified);
-    if (c.saved && c.verified && c.balance !== null && !capMsg.textContent) say(capMsg, `Balance: $${c.balance.toFixed(2)} (checked ${when(c.checkedAt)}).`, 'ok');
-    if (c.saved && c.error && !capMsg.textContent) say(capMsg, c.error, 'error');
   }
 
   /** @param {HTMLButtonElement[]} btns @param {boolean} on */
@@ -198,46 +166,6 @@ export function aiSettingsSection(runtime) {
       say(aiMsg, e instanceof Error ? e.message : String(e), 'error');
     } finally {
       lock([saveBtn, removeBtn], false);
-    }
-  });
-
-  async function saveCaptcha() {
-    const key = capInput.value.trim();
-    if (!key) {
-      say(capMsg, 'Paste your 2Captcha key first.', 'error');
-      capInput.focus();
-      return;
-    }
-    capInput.value = '';
-    lock([capSave, capRemove], true);
-    say(capMsg, 'Checking the key with 2Captcha...', '');
-    try {
-      const r = await byok.saveCaptchaKey(key);
-      busy = false;
-      say(capMsg, r.message, r.ok ? 'ok' : 'error');
-      render(r.view);
-    } catch (e) {
-      say(capMsg, e instanceof Error ? e.message : String(e), 'error');
-    } finally {
-      lock([capSave, capRemove], false);
-    }
-  }
-  capSave.addEventListener('click', () => void saveCaptcha());
-  capInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !busy) void saveCaptcha();
-  });
-
-  capRemove.addEventListener('click', async () => {
-    lock([capSave, capRemove], true);
-    try {
-      const r = await byok.removeCaptchaKey();
-      busy = false;
-      say(capMsg, r.message, 'ok');
-      render(r.view);
-    } catch (e) {
-      say(capMsg, e instanceof Error ? e.message : String(e), 'error');
-    } finally {
-      lock([capSave, capRemove], false);
     }
   });
 

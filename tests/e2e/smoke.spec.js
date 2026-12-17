@@ -20,7 +20,7 @@ test('service worker answers a message from an extension page', async ({ context
   expect(unknown).toEqual({ ok: false, error: 'unknown_message' });
 });
 
-for (const host of ['poshmark.com', 'poshmark.ca', 'poshmark.com.au']) {
+for (const host of ['poshmark.com', 'poshmark.ca']) {
   test(`sidebar mounts once in a Shadow DOM on ${host}`, async ({ context, serviceWorker: _sw }) => {
     const page = await context.newPage();
     await page.goto(`https://${host}/closet/fixture_user`);
@@ -36,5 +36,13 @@ test('sidebar is not injected on unsupported hosts', async ({ context, serviceWo
   const page = await context.newPage();
   await page.goto('https://example.com/');
   await expect(page.getByText('Not a marketplace.')).toBeVisible();
+  await expect(page.locator('#cp-sidebar-root')).toHaveCount(0);
+});
+
+test('Poshmark Australia (closed) is no longer a supported host', async ({ context, serviceWorker: _sw }) => {
+  const page = await context.newPage();
+  await page.goto('https://poshmark.com.au/closet/fixture_user');
+  await expect(page.locator('body')).not.toBeEmpty();
+  await page.waitForTimeout(1500);
   await expect(page.locator('#cp-sidebar-root')).toHaveCount(0);
 });

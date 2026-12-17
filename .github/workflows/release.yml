@@ -2,8 +2,8 @@ name: Release
 
 # Builds the store zip for a version tag and attaches it to a GitHub Release.
 # Push a tag (git tag v1.2.3 && git push origin v1.2.3), or run it by hand for an existing tag.
-# Set the repository variable CP_WORKER_ORIGIN to the exact licensing Worker origin; without it the
-# release is marked as a pre-release because license activation cannot work.
+# The repository variable CP_WORKER_ORIGIN (exact licensing Worker origin) is required: without it the
+# build fails, so a store zip can never ship without the licensing host.
 
 on:
   push:
@@ -34,6 +34,12 @@ jobs:
       DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
       CP_WORKER_ORIGIN: ${{ vars.CP_WORKER_ORIGIN }}
     steps:
+      - name: Check the licensing Worker origin is set
+        run: |
+          if [ -z "$CP_WORKER_ORIGIN" ]; then
+            echo "::error::Set the repository variable CP_WORKER_ORIGIN to the exact licensing Worker origin first."
+            exit 1
+          fi
       - name: Check tag format
         run: |
           if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -76,10 +82,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          flags=()
           notes="Store package for ClosetPilot $TAG. Load unpacked from the unzipped folder, or upload the zip to the Chrome Web Store dashboard."
-          if [ -z "$CP_WORKER_ORIGIN" ]; then
-            flags+=(--prerelease)
-            notes="$notes Pre-release: built without the licensing Worker host (repository variable CP_WORKER_ORIGIN is not set), so license activation does not work in this build."
-          fi
-          gh release create "$TAG" "dist/closetpilot-$TAG.zip" --verify-tag --title "ClosetPilot $TAG" --notes "$notes" "${flags[@]}"
+          gh release create "$TAG" "dist/closetpilot-$TAG.zip" --verify-tag --title "ClosetPilot $TAG" --notes "$notes"
