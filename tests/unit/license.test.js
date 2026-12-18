@@ -160,6 +160,19 @@ describe('devices (LIC-08, WK-03, WK-04)', () => {
     expect(mock.data[KEYS.LICENSE]).toMatchObject({ key: 'LTD_VALID_3DEV', status: 'active' });
   });
 
+  it('from the Pro view an empty key resets the active license; with no active license it asks for the key', async () => {
+    expect(await resetDevices('', 'qa@example.com')).toMatchObject({ ok: false, reason: 'MISSING_PARAMETERS' });
+    await activate('LTD_VALID_3DEV');
+    expect((await resetDevices('', 'wrong@example.com')).reason).toBe('EMAIL_MISMATCH');
+    expect(mock.data[KEYS.LICENSE]).toMatchObject({ key: 'LTD_VALID_3DEV', status: 'active' });
+    const r = await resetDevices('  ', 'qa@example.com');
+    expect(r).toMatchObject({ ok: true });
+    expect(r.message).toContain('this browser included');
+    expect(r.view.plan).toBe('free');
+    expect(JSON.stringify(r)).not.toContain('LTD_VALID_3DEV');
+    expect(kv.read('LTD_VALID_3DEV').activated_devices).toEqual([]);
+  });
+
   it('deactivating while offline still returns this browser to Free and says the slot may still count', async () => {
     await activate('LTD_VALID_3DEV');
     network = 'down';

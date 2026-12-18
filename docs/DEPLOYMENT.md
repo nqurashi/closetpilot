@@ -8,7 +8,7 @@ The Worker is the only ClosetPilot server. It stores one KV record per license k
 |---|---|---|---|
 | `/api/v1/license/activate` | POST | extension | Bind a device to a key (device limit enforced) |
 | `/api/v1/license/deactivate` | POST | extension | Free this device's slot |
-| `/api/v1/license/reset-devices` | POST | extension | Clear all devices on a key (used from the device-limit screen) |
+| `/api/v1/license/reset-devices` | POST | extension | Clear all devices on a key (the device-limit screen and the "Lost a device? Reset device slots" link in the Free and Pro views; from Pro the service worker sends the active key) |
 | `/api/v1/webhook/provision` | POST | Stripe | Stripe webhook endpoint. Every call must carry a valid `Stripe-Signature` (HMAC-SHA256 with `STRIPE_WEBHOOK_SECRET`, 5 minute tolerance); anything else gets 401 |
 | `/thanks?session_id=...` | GET | buyer's browser | Stripe success page: shows the buyer their license key once the webhook has created it |
 | `/health` | GET | anyone | Liveness check |
