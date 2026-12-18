@@ -179,7 +179,11 @@ export function deactivate() {
  */
 export function resetDevices(rawKey, rawEmail) {
   return withLock(async () => {
-    const key = normalizeKey(rawKey);
+    /** @type {StoredLicense | null} */
+    const lic = await store.get(KEYS.LICENSE);
+    // From the Pro view the page sends no key: use the active key, which never leaves the service worker.
+    const usedActive = !String(rawKey ?? '').trim() && !!lic && lic.status === 'active';
+    const key = usedActive && lic ? lic.key : normalizeKey(rawKey);
     const email = String(rawEmail ?? '').trim();
     if (!KEY_RE.test(key) || !/^[^\s@]+@[^\s@]+$/.test(email)) {
       return result(false, 'MISSING_PARAMETERS', 'Enter your license key and the email you used to buy it.');
@@ -188,10 +192,14 @@ export function resetDevices(rawKey, rawEmail) {
     if (!r.ok) return result(false, r.reason);
     // The server just unbound every device, this one included: drop the local copy so the UI matches the server
     // (otherwise this browser would keep showing Pro until the next 24 h check).
-    /** @type {StoredLicense | null} */
-    const lic = await store.get(KEYS.LICENSE);
     if (lic && lic.key === key) await store.set(KEYS.LICENSE, null);
-    return result(true, '', 'All device slots were cleared. Click "Activate Lifetime Pro" to use this browser.');
+    return result(
+      true,
+      '',
+      usedActive
+        ? 'All device slots were cleared, this browser included. Enter your key and click "Activate Lifetime Pro" to use Pro here again.'
+        : 'All device slots were cleared. Click "Activate Lifetime Pro" to use this browser.',
+    );
   });
 }
 

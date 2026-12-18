@@ -70,6 +70,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .cp-feed-empty { padding: 8px; color: #64748b; }
 .cp-feed-head { display: flex; justify-content: space-between; align-items: center; }
 .cp-link-btn { background: none; border: none; color: #4338ca; cursor: pointer; font-size: 11px; font-weight: 600; padding: 2px; }
+.cp-reset-link { display: block; min-height: 24px; padding: 4px 2px; margin: 2px 0 8px; text-decoration: underline; }
 .cp-diag { list-style: none; margin: 0; padding: 0; font-size: 11px; }
 .cp-diag li { display: flex; justify-content: space-between; gap: 6px; padding: 4px 0; border-bottom: 1px solid #f1f5f9; }
 .cp-ok { color: #166534; font-weight: 700; }

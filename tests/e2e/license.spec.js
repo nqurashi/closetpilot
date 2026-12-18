@@ -71,6 +71,41 @@ test('P1-LIC-02: a full key offers self-service device reset with the purchase e
   await expect(sb(page).locator('.cp-badge')).toHaveText('PRO LIFETIME');
 });
 
+test('LIC-08: Reset device slots is reachable from the Free view and from the Pro view (owner QA Dec 18)', async ({ context, serviceWorker: _sw, licenseKV }) => {
+  const page = await context.newPage();
+  await openLicense(page);
+  const reset = sb(page).getByRole('group', { name: 'Reset all devices' });
+  const freeLink = sb(page).getByRole('button', { name: 'Lost a device? Reset device slots' });
+  await expect(reset).toBeHidden();
+  await freeLink.click();
+  await expect(reset).toBeVisible();
+  await expect(freeLink).toHaveAttribute('aria-expanded', 'true');
+  await expect(sb(page).getByLabel('Purchase email')).toBeFocused();
+  await freeLink.click();
+  await expect(reset).toBeHidden();
+
+  await activateKey(page, 'LTD_VALID_3DEV');
+  await expect(sb(page).locator('.cp-badge')).toHaveText('PRO LIFETIME');
+  const proLink = sb(page).getByRole('button', { name: 'Lost a device? Reset device slots' });
+  await expect(proLink).toBeVisible();
+  await expect(reset).toBeHidden();
+  await proLink.click();
+  await expect(reset.getByText('This browser is signed out too')).toBeVisible();
+  await sb(page).getByLabel('Purchase email').fill('wrong@example.com');
+  await reset.getByRole('button', { name: 'Reset all devices' }).click();
+  await expect(sb(page).getByRole('status').filter({ hasText: 'does not match the purchase email' })).toBeVisible();
+  await expect(sb(page).locator('.cp-badge')).toHaveText('PRO LIFETIME');
+  await sb(page).getByLabel('Purchase email').fill('qa@example.com');
+  await reset.getByRole('button', { name: 'Reset all devices' }).click();
+  await expect(sb(page).getByRole('status').filter({ hasText: 'this browser included' })).toBeVisible();
+  await expect(sb(page).locator('.cp-badge')).toHaveText('FREE TIER (50/DAY)');
+  expect(licenseKV.read('LTD_VALID_3DEV').activated_devices).toEqual([]);
+  await expect(page.locator('html')).not.toContainText('LTD_VALID_3DEV');
+  await activateKey(page, 'LTD_VALID_3DEV');
+  await expect(sb(page).locator('.cp-badge')).toHaveText('PRO LIFETIME');
+  await expect(sb(page).getByText('1 of 3')).toBeVisible();
+});
+
 test('LIC-08: Deactivate This Device asks first, then frees the slot and returns to Free', async ({ context, serviceWorker: _sw, licenseKV }) => {
   const page = await context.newPage();
   await openLicense(page);

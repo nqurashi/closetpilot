@@ -3,7 +3,7 @@
 import { APP_NAME, STORE_NAME } from './src/config/brand.js';
 
 export const NAME = STORE_NAME;
-export const VERSION = '1.0.2';
+export const VERSION = '1.0.3';
 
 /** Poshmark Australia closed, so only the US and Canada sites. */
 export const POSHMARK_ORIGINS = ['https://poshmark.com', 'https://poshmark.ca'];
